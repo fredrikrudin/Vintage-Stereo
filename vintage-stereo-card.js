@@ -106,7 +106,7 @@ const STYLE = `
   --knob1:#f7efd9; --knob2:#a8956a; --knob3:#d9cba7; --knob-ring:#6e5f3f;
 }
 
-ha-card { display:block;
+ha-card { display:block; contain:inline-size; min-width:0;
   overflow:hidden; border-radius:var(--ha-card-border-radius, 12px);
   background:#000; padding:0;
 }
@@ -634,6 +634,7 @@ class VintageStereoCard extends HTMLElement {
       show_spectrum: "Show spectrum analyser",
       transport_style: "Transport buttons",
       layout: "Layout",
+      width: "Design width",
       show_clock: "Show clock in standby",
       spotify_label: "Name of the Spotify input",
       tuner_label: "Name of the tuner input",
@@ -685,6 +686,19 @@ class VintageStereoCard extends HTMLElement {
           { name: "input_title", selector: { text: {} } },
           { name: "speakers_title", selector: { text: {} } },
         ] },
+        {
+          name: "width",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "auto", label: "Auto (follows the card width)" },
+                { value: "wide", label: "Full-width design (scaled to fit)" },
+                { value: "narrow", label: "Narrow / stacked design" },
+              ],
+            },
+          },
+        },
         {
           name: "layout",
           selector: {
@@ -797,11 +811,13 @@ class VintageStereoCard extends HTMLElement {
 
   connectedCallback() {
     if (this._config && !this._built) this._build();
+    else if (this._built) this._applyWidth();
     this._tick = setInterval(() => this._update(true), 1000);
     if (this._hass) this._update();
   }
 
   disconnectedCallback() {
+    this._ro?.disconnect();
     clearInterval(this._tick);
     this._stopSpectrum();
   }
@@ -1073,6 +1089,7 @@ class VintageStereoCard extends HTMLElement {
     );
     this._bindKnob();
     this._bindBrowser();
+    this._applyWidth();
     $(".texts").addEventListener("click", () => this._openBrowser());
     $(".texts").style.cursor = "pointer";
     this._inSel = new RotarySelector($('[data-el="in-sel"]'), c.input_title || "Input", (i) => {
@@ -1086,6 +1103,30 @@ class VintageStereoCard extends HTMLElement {
 
   _presetKey() {
     return `${this._mode}|${this._presetList().map((p) => p.short || p.name || p.source || "").join("\u0000")}`;
+  }
+
+  /**
+   * width: auto   – layout follows the card width (container queries)
+   *        wide   – always the full-width receiver design, scaled to fit the card
+   *        narrow – always the stacked design, scaled to fill the card
+   */
+  _applyWidth() {
+    this._ro?.disconnect();
+    const unit = this._el.unit;
+    const mode = this._config.width || "auto";
+    if (mode === "auto") { unit.style.width = ""; unit.style.zoom = ""; return; }
+    const design = mode === "wide" ? (this._config.layout === "compact" ? 760 : 940) : 400;
+    unit.style.width = `${design}px`;
+    const card = this.shadowRoot.querySelector("ha-card");
+    const fit = () => {
+      const w = card.clientWidth;
+      if (!w) return;
+      const z = mode === "wide" ? Math.min(1, w / design) : Math.min(1.6, w / design);
+      unit.style.zoom = String(Math.round(z * 1000) / 1000);
+    };
+    this._ro = new ResizeObserver(fit);
+    this._ro.observe(card);
+    fit();
   }
 
   _renderPresets() {

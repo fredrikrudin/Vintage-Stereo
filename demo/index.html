@@ -131,13 +131,14 @@ const qs = new URLSearchParams(location.search);
 let theme = qs.get("theme") || "technics";
 let transport = qs.get("transport") || "cassette";
 let layout = qs.get("layout") || "standard";
+let width = qs.get("width") || "auto";
 const cards = [];
 function mount() {
   ["host", "host-narrow"].forEach((h, i) => {
     const el = document.getElementById(h);
     el.innerHTML = "";
     const c = document.createElement("vintage-stereo-card");
-    c.setConfig({ ...config, theme, transport_style: transport, layout });
+    c.setConfig({ ...config, theme, transport_style: transport, layout, width });
     el.appendChild(c);
     c.hass = hass;
     listeners.add(c);
@@ -160,6 +161,10 @@ const lb = document.createElement("button");
 lb.textContent = "layout: " + layout;
 lb.onclick = () => { layout = layout === "compact" ? "standard" : "compact"; lb.textContent = "layout: " + layout; listeners.clear(); mount(); };
 tb.appendChild(lb);
+const wb = document.createElement("button");
+wb.textContent = "width: " + width;
+wb.onclick = () => { width = { auto: "wide", wide: "narrow", narrow: "auto" }[width]; wb.textContent = "width: " + width; listeners.clear(); mount(); };
+tb.appendChild(wb);
 mount();
 </script>
 </body>

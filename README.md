@@ -32,6 +32,7 @@ A Home Assistant Lovelace card for **Spotify** and **internet radio**, styled li
 - **Volume knob.** Turn it by dragging in a circle, with the mouse wheel, or with the arrow keys.
 - **Spectrum analyser.** A decorative analyser with peak hold that moves while music is playing.
 - **Four finishes:** `technics` (black with a blue display), `onkyo` (black and gold with an amber display), `silver` and `champagne`.
+- **Design width setting.** `width: wide` keeps the full-width receiver look even in a narrow dashboard column.
 - **Responsive layout.** The card works in both wide and narrow columns and has a basic visual editor.
 - **No dependencies.** It is a single JavaScript file.
 
@@ -57,6 +58,7 @@ sonos_entity:                             # optional: adds a SONOS input
 theme: technics                           # technics | onkyo | silver | champagne
 transport_style: cassette                 # cassette | buttons
 layout: standard                          # standard | compact
+width: auto                               # auto | wide | narrow
 brand: Vintage
 model: VS-880
 spotify_label: Spotify                    # names on the INPUT knob
@@ -102,6 +104,7 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 | `sonos_presets` | Sonos favorites | Preset buttons in Sonos mode. Each one is a favorite name, or `name` + `media_content_id` (+ `media_content_type`). |
 | `sonos_max_favorites` | `8` | The number of favorites shown as buttons when `sonos_presets` is not set (max 10). |
 | `theme` | `technics` | The finish: `technics`, `onkyo`, `silver` or `champagne`. |
+| `width` | `auto` | `auto`: the design follows the card width, so narrow columns get the stacked design. `wide`: always the full-width receiver design, scaled down to fit the card. `narrow`: always the stacked design, scaled to fill the card. |
 | `layout` | `standard` | `compact` gives about half the height, with all knobs in one row and a smaller display. |
 | `function_title` | `Function` | The title under the FUNCTION knob. |
 | `transport_style` | `cassette` | `cassette` gives tape-deck piano keys and `buttons` gives the small receiver buttons. |
