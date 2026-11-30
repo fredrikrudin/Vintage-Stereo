@@ -55,8 +55,27 @@ function setState(id, patch, attrs) {
   hass = { ...hass, states: { ...states } };
   listeners.forEach((c) => (c.hass = hass));
 }
+const library = {
+  "": [
+    { title: "Your playlists", media_content_id: "playlists", media_content_type: "current_user_playlists", can_expand: true, can_play: false },
+    { title: "Recently played", media_content_id: "recent", media_content_type: "current_user_recently_played", can_expand: true, can_play: false },
+    { title: "Radio stations", media_content_id: "radio", media_content_type: "directory", can_expand: true, can_play: false },
+  ],
+  playlists: ["80s Hits", "Synthpop Classics", "Discover Weekly", "Release Radar", "Italo Disco", "New Wave Essentials", "Swedish 80s",
+    "Power Ballads", "Road Trip", "Sunday Morning", "Jazz Classics", "Workout 80s"].map((t, i) =>
+    ({ title: t, media_content_id: "spotify:playlist:demo" + i, media_content_type: "playlist", can_expand: true, can_play: true })),
+  recent: ["Back Where I Belong", "Take On Me", "Sweet Dreams"].map((t, i) =>
+    ({ title: t, media_content_id: "spotify:track:demo" + i, media_content_type: "track", can_expand: false, can_play: true })),
+  radio: ["P1", "P2", "P3", "P4 Stockholm", "NRJ Sverige", "Rix FM", "Mix Megapol", "Vinyl FM"].map((t, i) =>
+    ({ title: t, media_content_id: "media-source://radio/demo" + i, media_content_type: "audio/mpeg", can_expand: false, can_play: true })),
+};
 let hass = {
   states: { ...states },
+  entities: { "media_player.spotify": { platform: "spotify" }, "media_player.sonos_vardagsrum": { platform: "sonos" }, "media_player.sonos_kok": { platform: "sonos" } },
+  callWS(msg) {
+    console.log("callWS", msg);
+    return new Promise((res) => setTimeout(() => res({ title: "Library", children: library[msg.media_content_id || ""] || [] }), 350));
+  },
   callService(domain, svc, data) {
     const id = data.entity_id, s = states[id], a = s.attributes;
     const pos = () => s.state === "playing" ? (a.media_position || 0) + (Date.now() - Date.parse(a.media_position_updated_at || now())) / 1000 : a.media_position;

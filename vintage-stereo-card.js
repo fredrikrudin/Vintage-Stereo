@@ -169,6 +169,46 @@ ha-card { display:block;
 .key:focus-visible { outline:1px solid var(--vfd); outline-offset:1px; z-index:1; }
 .deck-wrap .group-title { margin-bottom:2px; }
 
+/* --- memory scan browser popup ----------------------------------- */
+.browser { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; gap:10px; padding:14px 16px 12px;
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, rgba(0,0,0,.035) 1px 2px),
+    linear-gradient(180deg, var(--face1), var(--face2));
+  animation:vs-pop .18s ease-out; }
+@keyframes vs-pop { from { opacity:0; transform:translateY(6px); } to { opacity:1; transform:none; } }
+.br-head { display:flex; justify-content:space-between; align-items:baseline; gap:10px; padding:0 4px 8px;
+  border-bottom:1px solid color-mix(in srgb, var(--label) 18%, transparent); }
+.br-title { font-weight:800; letter-spacing:.3em; font-size:12px; }
+.br-sub { font-size:9px; letter-spacing:.16em; color:var(--label-dim); text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.br-body { flex:1; min-height:0; display:grid; grid-template-columns:1fr auto; gap:16px; align-items:stretch; padding:0 4px; }
+.br-list { grid-area:auto; display:flex; flex-direction:column; min-height:170px; padding:8px 10px; cursor:default; }
+.br-rows { flex:1; display:flex; flex-direction:column; justify-content:center; }
+.br-row { display:flex; align-items:center; gap:6px; height:19px; font-family:"Courier New", Courier, monospace; font-weight:700;
+  font-size:13px; letter-spacing:.1em; text-transform:uppercase; white-space:nowrap; cursor:pointer; opacity:.38; }
+.br-row .t { overflow:hidden; text-overflow:ellipsis; flex:1; min-width:0; }
+.br-row .m { width:12px; flex:none; }
+.br-row .k { flex:none; font-size:10px; opacity:.8; }
+.br-row.sel { opacity:1; text-shadow:0 0 3px currentColor, 0 0 10px color-mix(in srgb, currentColor 60%, transparent); }
+.br-row.sel .m::before { content:"▶"; font-size:10px; color:var(--vfd2); text-shadow:0 0 5px var(--vfd2); }
+.br-row:hover { opacity:.75; } .br-row.sel:hover { opacity:1; }
+.br-status { display:flex; justify-content:space-between; font-size:9px; font-weight:700; letter-spacing:.12em; padding-top:4px;
+  border-top:1px solid color-mix(in srgb, var(--vfd) 20%, transparent); }
+.br-ctl { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; }
+.jog { position:relative; width:112px; height:112px; touch-action:none; cursor:grab; outline:none; }
+.jog .knob-skirt { inset:0; }
+.jog .knob { inset:5px; }
+.jog .knob-dimple { inset:5px; transition:none; transform:none; }
+.jog .knob-dimple::after { width:16px; height:16px; margin-left:-8px; top:12px;
+  background:radial-gradient(circle at 40% 35%, rgba(0,0,0,.55), rgba(0,0,0,.2) 70%);
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.5), 0 1px 0 rgba(255,255,255,.35); }
+.br-btns { display:flex; gap:6px; margin-top:4px; }
+.btn.browse-open .cap { min-width:46px; }
+
+@container (max-width: 420px) {
+  .br-body { grid-template-columns:1fr; grid-template-rows:1fr auto; }
+  .br-ctl { flex-direction:row; flex-wrap:wrap; gap:12px; }
+}
+
 /* --- rotary selector knobs (input / speakers) ------------------- */
 .rsel { display:flex; flex-direction:column; align-items:center; gap:0; }
 .rsel-wrap { position:relative; width:150px; height:96px; outline:none; }
@@ -501,6 +541,7 @@ class VintageStereoCard extends HTMLElement {
       input_title: "Title of the input knob",
       speakers_title: "Title of the speaker knob",
       speaker_labels: "Speaker names (original: new name)",
+      speaker_mode: "Speaker knob",
     };
     return {
       schema: [
@@ -540,6 +581,19 @@ class VintageStereoCard extends HTMLElement {
               options: [
                 { value: "cassette", label: "Cassette deck piano keys" },
                 { value: "buttons", label: "Small receiver buttons" },
+              ],
+            },
+          },
+        },
+        {
+          name: "speaker_mode",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "auto", label: "Auto (Spotify Connect devices only)" },
+                { value: "source", label: "Always use the player's source list" },
+                { value: "off", label: "Hide the speaker knob" },
               ],
             },
           },
@@ -804,11 +858,33 @@ class VintageStereoCard extends HTMLElement {
                 <button class="btn" data-act="shuffle"><span class="led" data-led="shuffle"></span><span class="cap">RANDOM</span></button>
                 <button class="btn" data-act="repeat"><span class="led" data-led="repeat"></span><span class="cap">REPEAT</span></button>
                 <button class="btn" data-act="mute"><span class="led" data-led="mute"></span><span class="cap">MUTING</span></button>
+                <button class="btn browse-open" data-act="browse" title="Browse playlists, favorites and stations"><span class="led" style="visibility:hidden"></span><span class="cap">MEMORY ☰</span></button>
               </div>
             </div>
           </div>
 
           <div class="footer"><span>Direct drive · Class AA</span><span>Stereo integrated system</span></div>
+
+          <div class="browser" hidden tabindex="-1">
+            <div class="br-head"><span class="br-title">MEMORY SCAN</span><span class="br-sub" data-el="br-sub"></span></div>
+            <div class="br-body">
+              <div class="vfd br-list">
+                <div class="br-rows" data-el="br-rows"></div>
+                <div class="br-status glow"><span data-el="br-path"></span><span data-el="br-count"></span></div>
+              </div>
+              <div class="br-ctl">
+                <div class="jog" tabindex="0" role="slider" aria-label="Scroll list">
+                  <div class="knob-skirt"></div><div class="knob"></div><div class="knob-dimple"></div>
+                </div>
+                <div class="knob-label">TUNING</div>
+                <div class="br-btns">
+                  <button class="btn" data-br="back"><span class="led" style="visibility:hidden"></span><span class="cap">BACK</span></button>
+                  <button class="btn" data-br="enter"><span class="led" style="visibility:hidden"></span><span class="cap">ENTER</span></button>
+                  <button class="btn" data-br="close"><span class="led" style="visibility:hidden"></span><span class="cap">CLOSE</span></button>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </ha-card>`;
 
@@ -826,6 +902,12 @@ class VintageStereoCard extends HTMLElement {
       knob: $(".knob-wrap"),
       dimple: $(".knob-dimple"),
       presets: $('[data-el="presets"]'),
+      browser: $(".browser"),
+      brRows: $('[data-el="br-rows"]'),
+      brSub: $('[data-el="br-sub"]'),
+      brPath: $('[data-el="br-path"]'),
+      brCount: $('[data-el="br-count"]'),
+      jog: $(".jog"),
       presetGroup: $('[data-el="preset-group"]'),
       presetTitle: $('[data-el="preset-title"]'),
 
@@ -841,6 +923,9 @@ class VintageStereoCard extends HTMLElement {
       b.addEventListener("click", (ev) => this._onAction(b.dataset.act, ev))
     );
     this._bindKnob();
+    this._bindBrowser();
+    $(".texts").addEventListener("click", () => this._openBrowser());
+    $(".texts").style.cursor = "pointer";
     this._inSel = new RotarySelector($('[data-el="in-sel"]'), c.input_title || "Input", (i) => {
       const id = this._inSel.options[i]?.id;
       if (id && id !== this._mode) this._setMode(id);
@@ -1161,11 +1246,223 @@ class VintageStereoCard extends HTMLElement {
 
   /* ---------------- speakers ---------------- */
 
+  /** True when the active player's source_list holds speakers (Spotify Connect devices). */
+  _sourcesAreSpeakers(a) {
+    const mode = this._config.speaker_mode || "auto";
+    if (mode === "source") return true;
+    if (mode === "off") return false;
+    const id = this._activeEntityId();
+    const platform = this._hass?.entities?.[id]?.platform;
+    const isSpotify = platform ? platform === "spotify" : id.includes("spotify");
+    const n = Array.isArray(a?.source_list) ? a.source_list.length : 0;
+    return isSpotify && n <= 10;
+  }
+
   _speakerList(a) {
-    let list = Array.isArray(a?.source_list) ? a.source_list : [];
+    const list = Array.isArray(a?.source_list) ? a.source_list : [];
     const only = this._config.speakers;
-    if (Array.isArray(only) && only.length) list = only.filter((s) => list.includes(s));
-    return list;
+    if (Array.isArray(only) && only.length) return only.filter((s) => list.includes(s));
+    if ((this._config.speaker_mode || "auto") === "off") return [];
+    return this._sourcesAreSpeakers(a) ? list : [];
+  }
+
+  /* ---------------- memory scan browser ---------------- */
+
+  _openBrowser() {
+    const el = this._el.browser;
+    const st = this._stateObj();
+    const a = st?.attributes || {};
+    const menus = [];
+    const presets = this._presetList();
+    if (presets.length) {
+      menus.push({
+        title: this._mode === "radio" ? "Station presets" : this._mode === "sonos" ? "Sonos favorites" : "Playlist memory",
+        expand: true,
+        load: async () => presets.map((p, i) => ({
+          title: p.name || p.source || p.uri || p.url || `Preset ${i + 1}`, play: true, run: () => this._playPreset(i),
+        })),
+      });
+    }
+    const sources = Array.isArray(a.source_list) ? a.source_list : [];
+    const sourcesUsed = this._mode === "sonos" && !this._config.sonos_presets.length;
+    if (sources.length && !sourcesUsed && !(this._speakerList(a).length && this._sourcesAreSpeakers(a))) {
+      menus.push({
+        title: "Favorites / sources",
+        expand: true,
+        load: async () => sources.map((src) => ({
+          title: src, play: true, run: () => { this._call("select_source", { source: src }); this._flashMsg(src, "LOADING...", 1400); },
+        })),
+      });
+    }
+    if (this._config.browse !== false) {
+      menus.push({ title: "Media library", expand: true, load: () => this._browseLevel() });
+    }
+    this._br = { stack: [], items: menus, sel: 0, title: "Memory scan", rot: 0 };
+    el.hidden = false;
+    this._renderBrowser();
+    if (menus.length === 1) this._brEnter();
+    setTimeout(() => this._el.jog.focus({ preventScroll: true }), 50);
+  }
+
+  async _browseLevel(node) {
+    const msg = { type: "media_player/browse_media", entity_id: this._activeEntityId() };
+    if (node) { msg.media_content_id = node.media_content_id; msg.media_content_type = node.media_content_type; }
+    const res = await this._hass.callWS(msg);
+    return (res?.children || []).map((ch) => ({
+      title: ch.title || ch.media_content_id,
+      expand: !!ch.can_expand,
+      play: !!ch.can_play,
+      load: () => this._browseLevel(ch),
+      run: () => {
+        this._call("play_media", { media_content_id: ch.media_content_id, media_content_type: ch.media_content_type });
+        this._flashMsg(ch.title || "", "LOADING...", 1600);
+      },
+    }));
+  }
+
+  _renderBrowser() {
+    const br = this._br;
+    if (!br) return;
+    const rowsEl = this._el.brRows;
+    const n = br.items.length;
+    const vis = Math.max(5, Math.min(25, Math.floor((rowsEl.clientHeight || 133) / 19)));
+    rowsEl.innerHTML = "";
+    if (br.loading || br.error || !n) {
+      const r = document.createElement("div");
+      r.className = "br-row sel";
+      r.innerHTML = '<span class="m"></span><span class="t"></span>';
+      r.querySelector(".t").textContent = br.loading ? "LOADING..." : br.error ? "NO DATA" : "EMPTY";
+      rowsEl.appendChild(r);
+    } else {
+      const start = Math.max(0, Math.min(br.sel - Math.floor(vis / 2), n - vis));
+      for (let i = start; i < Math.min(n, start + vis); i++) {
+        const it = br.items[i];
+        const r = document.createElement("div");
+        r.className = `br-row${i === br.sel ? " sel" : ""}`;
+        r.innerHTML = '<span class="m"></span><span class="t"></span><span class="k"></span>';
+        r.querySelector(".t").textContent = it.title;
+        r.querySelector(".k").textContent = it.play ? "♪" : it.expand ? "▸" : "";
+        r.addEventListener("click", () => { br.sel = i; this._renderBrowser(); this._brEnter(); });
+        rowsEl.appendChild(r);
+      }
+    }
+    const path = [...br.stack.map((s) => s.title), br.title].slice(1).join(" › ") || "Memory scan";
+    this._el.brSub.textContent = path;
+    this._el.brPath.textContent = br.stack.length ? "◀ BACK" : "";
+    this._el.brCount.textContent = n && !br.loading ? `${String(br.sel + 1).padStart(2, "0")}/${String(n).padStart(2, "0")}` : "--/--";
+  }
+
+  _brStep(d) {
+    const br = this._br;
+    if (!br || !br.items.length || br.loading) return;
+    const sel = Math.max(0, Math.min(br.items.length - 1, br.sel + d));
+    if (sel !== br.sel) { br.sel = sel; this._renderBrowser(); }
+  }
+
+  async _brEnter() {
+    const br = this._br;
+    const it = br?.items[br.sel];
+    if (!it || br.loading) return;
+    if (it.play && it.run) {
+      it.run();
+      this._closeBrowser();
+      return;
+    }
+    if (!it.expand || !it.load) return;
+    br.stack.push({ items: br.items, sel: br.sel, title: br.title });
+    br.title = it.title;
+    br.items = [];
+    br.sel = 0;
+    br.loading = true;
+    br.error = false;
+    this._renderBrowser();
+    try {
+      br.items = await it.load();
+    } catch (e) {
+      console.warn("vintage-stereo-card: browse failed", e);
+      br.error = true;
+    }
+    br.loading = false;
+    if (this._br === br) this._renderBrowser();
+  }
+
+  _brBack() {
+    const br = this._br;
+    if (!br) return;
+    const prev = br.stack.pop();
+    if (!prev) return this._closeBrowser();
+    Object.assign(br, prev, { loading: false, error: false });
+    this._renderBrowser();
+  }
+
+  _closeBrowser() {
+    this._br = null;
+    this._el.browser.hidden = true;
+  }
+
+  _bindBrowser() {
+    const jog = this._el.jog;
+    const dimple = jog.querySelector(".knob-dimple");
+    const STEP = 24; // degrees per list step, like detents on a tuning knob
+    const turn = (deg) => {
+      if (!this._br) return;
+      this._br.rot += deg;
+      dimple.style.transform = `rotate(${this._br.rot}deg)`;
+    };
+    const angleOf = (ev) => {
+      const r = jog.getBoundingClientRect();
+      return (Math.atan2(ev.clientX - (r.left + r.width / 2), -(ev.clientY - (r.top + r.height / 2))) * 180) / Math.PI;
+    };
+    let last = null, acc = 0;
+    jog.addEventListener("pointerdown", (ev) => {
+      jog.setPointerCapture(ev.pointerId);
+      jog.style.cursor = "grabbing";
+      last = angleOf(ev);
+      acc = 0;
+    });
+    jog.addEventListener("pointermove", (ev) => {
+      if (last == null) return;
+      const ang = angleOf(ev);
+      let d = ang - last;
+      if (d > 180) d -= 360;
+      if (d < -180) d += 360;
+      last = ang;
+      acc += d;
+      turn(d);
+      while (acc >= STEP) { this._brStep(1); acc -= STEP; }
+      while (acc <= -STEP) { this._brStep(-1); acc += STEP; }
+    });
+    const end = () => { last = null; jog.style.cursor = ""; };
+    jog.addEventListener("pointerup", end);
+    jog.addEventListener("pointercancel", end);
+    let wheelT = 0;
+    this._el.browser.addEventListener("wheel", (ev) => {
+      ev.preventDefault();
+      const now = Date.now();
+      if (now - wheelT < 60) return;
+      wheelT = now;
+      const d = ev.deltaY > 0 ? 1 : -1;
+      turn(d * STEP);
+      this._brStep(d);
+    }, { passive: false });
+    this._el.browser.addEventListener("keydown", (ev) => {
+      const k = ev.key;
+      if (k === "ArrowDown" || k === "ArrowRight") { turn(STEP); this._brStep(1); }
+      else if (k === "ArrowUp" || k === "ArrowLeft") { turn(-STEP); this._brStep(-1); }
+      else if (k === "PageDown") this._brStep(7);
+      else if (k === "PageUp") this._brStep(-7);
+      else if (k === "Enter" || k === " ") this._brEnter();
+      else if (k === "Backspace") this._brBack();
+      else if (k === "Escape") this._closeBrowser();
+      else return;
+      ev.preventDefault();
+      ev.stopPropagation();
+    });
+    this._el.browser.querySelectorAll("[data-br]").forEach((b) => b.addEventListener("click", () => {
+      b.classList.add("pressed");
+      setTimeout(() => b.classList.remove("pressed"), 120);
+      ({ back: () => this._brBack(), enter: () => this._brEnter(), close: () => this._closeBrowser() })[b.dataset.br]();
+    }));
   }
 
   _selectSpeaker(i) {
@@ -1280,6 +1577,7 @@ class VintageStereoCard extends HTMLElement {
         this._flashMsg(`REPEAT ${next.toUpperCase()}`, null, 1000);
         break;
       }
+      case "browse": this._openBrowser(); break;
       case "mute":
         this._call("volume_mute", { is_volume_muted: !a.is_volume_muted });
         break;
