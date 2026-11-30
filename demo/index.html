@@ -100,14 +100,16 @@ const config = {
 };
 
 const themes = ["technics", "onkyo", "silver", "champagne"];
-let theme = new URLSearchParams(location.search).get("theme") || "technics";
+const qs = new URLSearchParams(location.search);
+let theme = qs.get("theme") || "technics";
+let transport = qs.get("transport") || "cassette";
 const cards = [];
 function mount() {
   ["host", "host-narrow"].forEach((h, i) => {
     const el = document.getElementById(h);
     el.innerHTML = "";
     const c = document.createElement("vintage-stereo-card");
-    c.setConfig({ ...config, theme });
+    c.setConfig({ ...config, theme, transport_style: transport });
     el.appendChild(c);
     c.hass = hass;
     listeners.add(c);
@@ -122,6 +124,10 @@ themes.forEach((t) => {
   if (t === theme) b.classList.add("on");
   tb.appendChild(b);
 });
+const tr = document.createElement("button");
+tr.textContent = "transport: " + transport;
+tr.onclick = () => { transport = transport === "cassette" ? "buttons" : "cassette"; tr.textContent = "transport: " + transport; listeners.clear(); mount(); };
+tb.appendChild(tr);
 mount();
 </script>
 </body>

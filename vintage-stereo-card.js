@@ -78,24 +78,28 @@ const STYLE = `
 * { box-sizing:border-box; }
 
 .theme-technics {
+  --key1:#e4e5e8; --key2:#a3a6ab; --key-side:#55585d; --key-text:#18191b; --key-down1:#c4c6ca; --key-down2:#8d9095;
   --face1:#2c2c30; --face2:#121214; --label:#c9ccd1; --label-dim:#80858c;
   --vfd:#7cecff; --vfd2:#ffb04a; --glass:#03090c; --led:#ff3a2a;
   --btn1:#3b3b40; --btn2:#18181b; --btn-text:#d4d7db; --trim:#5b5e63;
   --knob1:#e9eaec; --knob2:#8d9096; --knob3:#c5c7cb; --knob-ring:#0b0b0c;
 }
 .theme-onkyo {
+  --key1:#37332e; --key2:#1b1916; --key-side:#050404; --key-text:#d8bd84; --key-down1:#2a2723; --key-down2:#121110;
   --face1:#1f1c19; --face2:#0c0b0a; --label:#d8bd84; --label-dim:#8c7955;
   --vfd:#ffaa33; --vfd2:#ff5f3a; --glass:#0d0602; --led:#ff7b22;
   --btn1:#2f2b27; --btn2:#151311; --btn-text:#dcc28c; --trim:#6a5a3c;
   --knob1:#3d3935; --knob2:#141210; --knob3:#2a2724; --knob-ring:#000;
 }
 .theme-silver {
+  --key1:#f4f4f6; --key2:#c3c5c9; --key-side:#7d8086; --key-text:#1b1c1e; --key-down1:#dcdde0; --key-down2:#aeb0b4;
   --face1:#e3e4e6; --face2:#a7a9ad; --label:#1b1c1e; --label-dim:#55585d;
   --vfd:#6ff2d4; --vfd2:#ffb04a; --glass:#020d0a; --led:#ff3a2a;
   --btn1:#f0f0f2; --btn2:#b9bbbf; --btn-text:#1e1f22; --trim:#7d8086;
   --knob1:#ffffff; --knob2:#9a9da2; --knob3:#d6d7da; --knob-ring:#5a5c60;
 }
 .theme-champagne {
+  --key1:#f1e8cf; --key2:#c3b186; --key-side:#7a6a48; --key-text:#2b2316; --key-down1:#ddd0ae; --key-down2:#ad9a6e;
   --face1:#e0d2ae; --face2:#ae9a6c; --label:#2b2316; --label-dim:#5e5136;
   --vfd:#8ef3ff; --vfd2:#ffb04a; --glass:#030b0e; --led:#ff3a2a;
   --btn1:#eadfc3; --btn2:#b9a67a; --btn-text:#2b2316; --trim:#857452;
@@ -140,6 +144,30 @@ ha-card { display:block;
   background:radial-gradient(circle, #000 0 30%, #777 32% 46%, #222 50% 100%);
   box-shadow: inset 0 1px 2px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.15); }
 .tiny { font-size:8px; letter-spacing:.16em; color:var(--label-dim); text-transform:uppercase; text-align:center; line-height:1.3; }
+
+/* --- cassette deck piano keys ------------------------------------ */
+.deck { display:flex; padding:3px 3px 7px; border-radius:4px;
+  background:linear-gradient(180deg, rgba(0,0,0,.55), rgba(0,0,0,.35));
+  box-shadow:inset 0 2px 4px rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.12); }
+.key { all:unset; cursor:pointer; position:relative; width:46px; height:40px; -webkit-tap-highlight-color:transparent;
+  display:flex; flex-direction:column; align-items:center; justify-content:center; gap:4px;
+  background:linear-gradient(180deg, var(--key1), var(--key2));
+  border-left:1px solid rgba(0,0,0,.55);
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.45), inset 0 -1px 0 rgba(0,0,0,.25), 0 4px 0 var(--key-side), 0 6px 4px rgba(0,0,0,.45);
+  transition:transform .06s, box-shadow .06s, background .06s; }
+.key:first-child { border-left:none; border-radius:3px 0 0 3px; }
+.key:last-child { border-radius:0 3px 3px 0; }
+.key svg { width:14px; height:10px; fill:var(--key-text); }
+.key .kl { font-size:6.5px; font-weight:700; letter-spacing:.16em; color:var(--key-text); opacity:.85; }
+.key:active, .key.pressed, .key.down {
+  transform:translateY(3px);
+  background:linear-gradient(180deg, var(--key-down1), var(--key-down2));
+  box-shadow:inset 0 1px 2px rgba(0,0,0,.35), 0 1px 0 var(--key-side), 0 2px 2px rgba(0,0,0,.4); }
+.key.down::after { content:""; position:absolute; top:4px; right:5px; width:4px; height:4px; border-radius:50%;
+  background:var(--led); box-shadow:0 0 4px var(--led); }
+.key[data-key="play"].down::after { background:#3cff6b; box-shadow:0 0 4px #3cff6b; }
+.key:focus-visible { outline:1px solid var(--vfd); outline-offset:1px; z-index:1; }
+.deck-wrap .group-title { margin-bottom:2px; }
 
 /* --- rotary selector knobs (input / speakers) ------------------- */
 .rsel { display:flex; flex-direction:column; align-items:center; gap:0; }
@@ -307,6 +335,10 @@ const ICON = {
   next: '<svg viewBox="0 0 12 10"><path d="M9.4 0H11v10H9.4zM0 0v10l8.5-5z"/></svg>',
   play: '<svg viewBox="0 0 12 10"><path d="M0 0v10l6-5zM7 0h2v10H7zM10 0h2v10h-2z"/></svg>',
   stop: '<svg viewBox="0 0 12 10"><path d="M1.5 0.5h9v9h-9z"/></svg>',
+  rew: '<svg viewBox="0 0 14 10"><path d="M7 0v10L0 5zM14 0v10L7 5z"/></svg>',
+  ff: '<svg viewBox="0 0 14 10"><path d="M0 0v10l7-5zM7 0v10l7-5z"/></svg>',
+  playOnly: '<svg viewBox="0 0 12 10"><path d="M2 0v10l8-5z"/></svg>',
+  pause: '<svg viewBox="0 0 12 10"><path d="M2 0h3v10H2zM7 0h3v10H7z"/></svg>',
 };
 
 /* ------------------------------------------------------------------ */
@@ -460,6 +492,7 @@ class VintageStereoCard extends HTMLElement {
       brand: "Brand text",
       model: "Model text",
       show_spectrum: "Show spectrum analyser",
+      transport_style: "Transport buttons",
       show_clock: "Show clock in standby",
       spotify_label: "Name of the Spotify input",
       tuner_label: "Name of the tuner input",
@@ -495,6 +528,18 @@ class VintageStereoCard extends HTMLElement {
           { name: "input_title", selector: { text: {} } },
           { name: "speakers_title", selector: { text: {} } },
         ] },
+        {
+          name: "transport_style",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "cassette", label: "Cassette deck piano keys" },
+                { value: "buttons", label: "Small receiver buttons" },
+              ],
+            },
+          },
+        },
         { name: "speaker_labels", selector: { object: {} } },
         { type: "grid", name: "", schema: [
           { name: "show_spectrum", selector: { boolean: {} } },
@@ -534,6 +579,7 @@ class VintageStereoCard extends HTMLElement {
       brand: "Vintage",
       model: "VS-880",
       show_spectrum: true,
+      transport_style: "cassette",
       show_clock: true,
       ...config,
       presets: norm(config.presets, "radio"),
@@ -690,6 +736,7 @@ class VintageStereoCard extends HTMLElement {
             <div class="rsel" data-el="in-sel"></div>
             <div class="rsel" data-el="spk-sel"></div>
 
+            ${c.transport_style === "buttons" ? `
             <div class="group">
               <div class="group-title" data-el="transport-title">Transport</div>
               <div class="btns">
@@ -698,7 +745,17 @@ class VintageStereoCard extends HTMLElement {
                 <button class="btn" data-act="playpause" title="Play / pause"><span class="led" data-led="play"></span><span class="cap">${ICON.play}</span></button>
                 <button class="btn" data-act="next" title="Next"><span class="led" style="visibility:hidden"></span><span class="cap">${ICON.next}</span></button>
               </div>
-            </div>
+            </div>` : `
+            <div class="group deck-wrap">
+              <div class="group-title" data-el="transport-title">Auto reverse · Dolby NR</div>
+              <div class="deck">
+                <button class="key" data-act="prev" data-key="rew" title="Rewind / previous">${ICON.rew}<span class="kl">REW</span></button>
+                <button class="key" data-act="play" data-key="play" title="Play">${ICON.playOnly}<span class="kl">PLAY</span></button>
+                <button class="key" data-act="next" data-key="ff" title="Fast forward / next">${ICON.ff}<span class="kl">FF</span></button>
+                <button class="key" data-act="stop" data-key="stop" title="Stop">${ICON.stop}<span class="kl">STOP</span></button>
+                <button class="key" data-act="pause" data-key="pause" title="Pause">${ICON.pause}<span class="kl">PAUSE</span></button>
+              </div>
+            </div>`}
 
             <div class="group" data-el="preset-group" ${presets.length ? "" : "hidden"}>
               <div class="group-title" data-el="preset-title">Station preset</div>
@@ -859,6 +916,8 @@ class VintageStereoCard extends HTMLElement {
     this._setLed("spotify", !radio);
     this._setLed("radio", radio);
     this._setLed("play", playing);
+    this.shadowRoot.querySelector('[data-key="play"]')?.classList.toggle("down", playing || state === "paused");
+    this.shadowRoot.querySelector('[data-key="pause"]')?.classList.toggle("down", state === "paused");
     this._setLed("shuffle", !radio && a.shuffle);
     this._setLed("repeat", !radio && a.repeat && a.repeat !== "off");
     this._setLed("mute", a.is_volume_muted);
@@ -1131,6 +1190,15 @@ class VintageStereoCard extends HTMLElement {
         } else this._call("media_play_pause");
         break;
       case "stop": this._call("media_stop"); break;
+      case "play":
+        if (radio && (off || st?.state === "idle") && this._config.presets.length) {
+          const cur = this._currentRadioPreset();
+          this._playPreset(cur ? cur._i : 0);
+        } else this._call("media_play");
+        break;
+      case "pause": // like a tape deck: pressing PAUSE again releases it
+        this._call(st?.state === "paused" ? "media_play" : "media_pause");
+        break;
       case "prev": radio ? this._stepPreset(-1) : this._call("media_previous_track"); break;
       case "next": radio ? this._stepPreset(1) : this._call("media_next_track"); break;
       case "shuffle":

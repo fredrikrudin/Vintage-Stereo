@@ -9,11 +9,14 @@ A Home Assistant Lovelace card for **Spotify** and **internet radio**, styled li
 | ![Tuner](images/radio.png) | ![Amber](images/onkyo.png) |
 | **Silver** | **Champagne** |
 | ![Silver](images/silver.png) | ![Champagne](images/champagne.png) |
+| **`transport_style: buttons`** | |
+| ![Buttons](images/buttons.png) | |
 
 ## Features
 
 - **VFD display.** A seven-segment readout shows track time, the FM/AM frequency, or a clock in standby. Title and artist scroll across a dot-matrix line, and status indicators (TUNER, STEREO, RANDOM, REPEAT, MUTING, MEMORY) light up when active.
 - **Rotary selector knobs.** An INPUT knob switches between Spotify and the tuner, and a SPEAKERS knob picks the Spotify Connect device (`source_list`). Turn a knob by dragging, click it to step to the next position, or click a label to jump straight to it. The mouse wheel and arrow keys also work.
+- **Cassette deck transport.** REW, PLAY, FF, STOP and PAUSE are chunky piano keys like on an 80s tape deck. PLAY and PAUSE stay latched down while active, and pressing PAUSE again releases it. Set `transport_style: buttons` to get the small receiver buttons instead.
 - **Spotify mode.** Play/pause, previous/next, stop, shuffle, repeat and mute. A segmented progress bar shows the position in the track.
 - **Tuner mode.** Up to 10 station presets. A tuning needle slides across the FM or AM scale, and the ⏮ ⏭ buttons step between stations.
 - **Playlist memory.** Optional preset buttons that start Spotify playlists, albums or artists.
@@ -40,6 +43,7 @@ type: custom:vintage-stereo-card
 entity: media_player.spotify_fredrik      # Spotify integration
 radio_entity: media_player.kok            # speaker that plays the radio streams
 theme: technics                           # technics | onkyo | silver | champagne
+transport_style: cassette                 # cassette | buttons
 brand: Vintage
 model: VS-880
 spotify_label: Spotify                    # names on the INPUT knob
@@ -76,6 +80,7 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 | `entity` | **required** | The Spotify `media_player`. Any media player works. |
 | `radio_entity` | `entity` | The player used for radio streams. Spotify Connect devices usually **cannot** play streams, so use a Cast, Sonos, VLC or similar player. |
 | `theme` | `technics` | The finish: `technics`, `onkyo`, `silver` or `champagne`. |
+| `transport_style` | `cassette` | `cassette` gives tape-deck piano keys and `buttons` gives the small receiver buttons. |
 | `brand` / `model` | `Vintage` / `VS-880` | The text on the front panel. |
 | `spotify_label` / `tuner_label` | `Spotify` / `Tuner` | The names of the positions on the INPUT knob. |
 | `input_title` / `speakers_title` | `Input` / `Speakers` | The titles under the selector knobs. |
