@@ -169,6 +169,47 @@ ha-card { display:block;
 .key:focus-visible { outline:1px solid var(--vfd); outline-offset:1px; z-index:1; }
 .deck-wrap .group-title { margin-bottom:2px; }
 
+/* --- knob row ----------------------------------------------------- */
+.knobrow { display:contents; }
+
+/* --- compact layout ---------------------------------------------- */
+.unit.compact { padding:8px 10px 8px; }
+.compact .head { padding:0 2px 5px; }
+.compact .brand { font-size:11px; letter-spacing:.26em; }
+.compact .model { font-size:8px; }
+.compact .model span { display:none; }
+.compact .main { grid-template-columns:1fr; grid-template-areas:"vfd"; padding:7px 2px 5px; }
+.compact .power-col { display:none; }
+.compact .vfd { padding:5px 8px; }
+.compact .ind { font-size:7px; gap:2px 7px; }
+.compact .mid { margin:3px 0 2px; gap:8px; }
+.compact .seg { height:22px; }
+.compact .line1 { font-size:12px; }
+.compact .line2 { font-size:9px; }
+.compact .lower { gap:8px; margin-top:2px; }
+.compact .spectrum { height:18px; gap:1px; }
+.compact .bar { width:3px; }
+.compact .scale { height:22px; }
+.compact .scale .nums { font-size:7px; }
+.compact .times { font-size:8px; }
+.compact .progress { height:4px; }
+.compact .controls { padding:6px 2px 0; gap:6px 12px; }
+.compact .knobrow { display:flex; width:100%; justify-content:space-around; align-items:flex-end; gap:4px; flex-wrap:wrap; }
+.compact .knobrow .rsel { zoom:.62; }
+.compact .knobrow .knob-col { zoom:.62; }
+.compact .knob-minmax { display:none; }
+.unit.compact .knob-col { flex-direction:column; gap:2px; }
+.compact .key { width:34px; height:28px; gap:2px; }
+.compact .key svg { width:11px; height:8px; }
+.compact .key .kl { font-size:5.5px; }
+.compact .deck { padding:2px 2px 5px; }
+.compact .group-title { font-size:7px; }
+.compact .btn .cap { height:13px; min-width:24px; font-size:8px; padding:0 4px; }
+.compact .btn .lbl { font-size:6.5px; max-width:46px; }
+.compact .footer { display:none; }
+.compact .br-list { min-height:120px; }
+.compact .jog { width:84px; height:84px; }
+
 /* --- memory scan browser popup ----------------------------------- */
 .browser { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; gap:10px; padding:14px 16px 12px;
   background:
@@ -592,6 +633,7 @@ class VintageStereoCard extends HTMLElement {
       model: "Model text",
       show_spectrum: "Show spectrum analyser",
       transport_style: "Transport buttons",
+      layout: "Layout",
       show_clock: "Show clock in standby",
       spotify_label: "Name of the Spotify input",
       tuner_label: "Name of the tuner input",
@@ -643,6 +685,18 @@ class VintageStereoCard extends HTMLElement {
           { name: "input_title", selector: { text: {} } },
           { name: "speakers_title", selector: { text: {} } },
         ] },
+        {
+          name: "layout",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "standard", label: "Standard" },
+                { value: "compact", label: "Compact (half height)" },
+              ],
+            },
+          },
+        },
         {
           name: "transport_style",
           selector: {
@@ -857,10 +911,23 @@ class VintageStereoCard extends HTMLElement {
     if (!this._config) return;
     const c = this._config;
     const presets = this._presetList();
+    const compact = c.layout === "compact";
+    const volKnob = `
+            <div class="knob-col">
+              <div class="knob-wrap" tabindex="0" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100">
+                <div class="knob-ticks"></div>
+                <div class="knob-skirt"></div>
+                <div class="knob"></div>
+                <div class="knob-dimple"></div>
+              </div>
+              <div class="knob-minmax"><span>MIN</span><span>MAX</span></div>
+              <div class="knob-label">VOLUME</div>
+            </div>
+`;
     this.shadowRoot.innerHTML = `
       <style>${STYLE}</style>
       <ha-card>
-        <div class="unit theme-${["technics", "onkyo", "silver", "champagne"].includes(c.theme) ? c.theme : "technics"}">
+        <div class="unit theme-${["technics", "onkyo", "silver", "champagne"].includes(c.theme) ? c.theme : "technics"}${compact ? " compact" : ""}">
           <div class="head">
             <div class="brand"></div>
             <div class="model"><span>Quartz Synthesizer Stereo Receiver</span><b></b></div>
@@ -905,21 +972,16 @@ class VintageStereoCard extends HTMLElement {
               </div>
             </div>
 
-            <div class="knob-col">
-              <div class="knob-wrap" tabindex="0" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100">
-                <div class="knob-ticks"></div>
-                <div class="knob-skirt"></div>
-                <div class="knob"></div>
-                <div class="knob-dimple"></div>
-              </div>
-              <div class="knob-minmax"><span>MIN</span><span>MAX</span></div>
-              <div class="knob-label">VOLUME</div>
-            </div>
+            ${compact ? "" : volKnob}
           </div>
 
           <div class="controls">
-            <div class="rsel" data-el="in-sel"></div>
-            <div class="rsel" data-el="spk-sel"></div>
+            <div class="knobrow">
+              <div class="rsel" data-el="in-sel"></div>
+              <div class="rsel" data-el="spk-sel"></div>
+              <div class="rsel" data-el="fn-sel"></div>
+              ${compact ? volKnob : ""}
+            </div>
 
             ${c.transport_style === "buttons" ? `
             <div class="group">
@@ -942,20 +1004,12 @@ class VintageStereoCard extends HTMLElement {
               </div>
             </div>`}
 
-            <div class="group" data-el="preset-group" ${presets.length ? "" : "hidden"}>
+            <div class="group" data-el="preset-group">
               <div class="group-title" data-el="preset-title">Station preset</div>
               <div class="btns" data-el="presets"></div>
             </div>
 
-            <div class="group">
-              <div class="group-title">Function</div>
-              <div class="btns">
-                <button class="btn" data-act="shuffle"><span class="led" data-led="shuffle"></span><span class="cap">RANDOM</span></button>
-                <button class="btn" data-act="repeat"><span class="led" data-led="repeat"></span><span class="cap">REPEAT</span></button>
-                <button class="btn" data-act="mute"><span class="led" data-led="mute"></span><span class="cap">MUTING</span></button>
-                <button class="btn browse-open" data-act="browse" title="Browse playlists, favorites and stations"><span class="led" style="visibility:hidden"></span><span class="cap">MEMORY ☰</span></button>
-              </div>
-            </div>
+
           </div>
 
           <div class="footer"><span>Direct drive · Class AA</span><span>Stereo integrated system</span></div>
@@ -1025,6 +1079,7 @@ class VintageStereoCard extends HTMLElement {
       const id = this._inSel.options[i]?.id;
       if (id && id !== this._mode) this._setMode(id);
     });
+    this._fnSel = new RotarySelector($('[data-el="fn-sel"]'), c.function_title || "Function", (i) => this._selectFunction(i));
     this._spkSel = new RotarySelector($('[data-el="spk-sel"]'), c.speakers_title || "Speakers", (i) => this._selectSpeaker(i));
     this._built = true;
   }
@@ -1035,7 +1090,7 @@ class VintageStereoCard extends HTMLElement {
 
   _renderPresets() {
     const list = this._presetList();
-    this._el.presetGroup.hidden = !list.length;
+
     this._el.presetTitle.textContent =
       this._mode === "radio" ? "Station preset" : this._mode === "sonos" ? "Sonos favorites" : "Playlist memory";
     this._el.presets.innerHTML = "";
@@ -1049,6 +1104,14 @@ class VintageStereoCard extends HTMLElement {
       b.addEventListener("click", () => this._playPreset(i));
       this._el.presets.appendChild(b);
     });
+    // MEMORY scan button sits last in the preset row.
+    const mb = document.createElement("button");
+    mb.className = "btn preset browse-open";
+    mb.title = "Memory scan – browse playlists, favorites and stations";
+    mb.innerHTML = '<span class="led" style="visibility:hidden"></span><span class="cap">☰</span><span class="lbl">MEMORY</span>';
+    mb.addEventListener("click", () => this._openBrowser());
+    this._el.presets.appendChild(mb);
+    if (!list.length) this._el.presetTitle.textContent = "Memory scan";
     this._presetMode = this._presetKey();
   }
 
@@ -1141,6 +1204,7 @@ class VintageStereoCard extends HTMLElement {
     this.shadowRoot.querySelector('[data-key="play"]')?.classList.toggle("down", playing || state === "paused");
     this.shadowRoot.querySelector('[data-key="pause"]')?.classList.toggle("down", state === "paused");
     this._setLed("shuffle", !radio && a.shuffle);
+    this._updateFunctionKnob(a, off, radio);
     // RANDOM / REPEAT only make sense for Spotify and Sonos (and only if the player supports them).
     const feats = a.supported_features || 0;
     const shuffleBtn = this.shadowRoot.querySelector('[data-act="shuffle"]');
@@ -1343,6 +1407,59 @@ class VintageStereoCard extends HTMLElement {
       setVol(this._volume(this._stateObj()) + step, true);
       this._dragVol = null;
     });
+  }
+
+  /* ---------------- function knob ---------------- */
+
+  _functionOptions(a, radio) {
+    const f = a.supported_features || 0;
+    const has = (bit) => f === 0 || !!(f & bit);
+    const opts = [{ id: "normal", label: "Normal" }];
+    if (!radio && has(32768)) opts.push({ id: "random", label: "Random" });
+    if (!radio && has(262144)) opts.push({ id: "repeat", label: "Repeat" }, { id: "repeat1", label: "Rpt 1" });
+    if (has(8)) opts.push({ id: "mute", label: "Muting" });
+    return opts;
+  }
+
+  _functionValue(a) {
+    if (a.is_volume_muted) return "mute";
+    if (a.repeat === "one") return "repeat1";
+    if (a.shuffle) return "random";
+    if (a.repeat === "all") return "repeat";
+    return "normal";
+  }
+
+  _updateFunctionKnob(a, off, radio) {
+    const opts = this._functionOptions(a, radio);
+    this._fnSel.setOptions(opts);
+    let v = this._functionValue(a);
+    const pend = this._fnPending;
+    if (pend) {
+      if (pend.id === v || Date.now() - pend.t > 4000) this._fnPending = null;
+      else v = pend.id;
+    }
+    this._fnSel.setValue(opts.findIndex((o) => o.id === v), off);
+  }
+
+  _selectFunction(i) {
+    const opt = this._fnSel.options[i];
+    if (!opt) return;
+    const a = this._stateObj()?.attributes || {};
+    const radio = this._mode === "radio";
+    const id = opt.id;
+    const want = {
+      mute: id === "mute",
+      shuffle: id === "random",
+      repeat: id === "repeat" ? "all" : id === "repeat1" ? "one" : "off",
+    };
+    if (!!a.is_volume_muted !== want.mute) this._call("volume_mute", { is_volume_muted: want.mute });
+    if (id !== "mute" && !radio) {
+      const opts = this._fnSel.options.map((o) => o.id);
+      if (opts.includes("random") && !!a.shuffle !== want.shuffle) this._call("shuffle_set", { shuffle: want.shuffle });
+      if (opts.includes("repeat") && (a.repeat || "off") !== want.repeat) this._call("repeat_set", { repeat: want.repeat });
+    }
+    this._fnPending = { id, t: Date.now() };
+    this._flashMsg(opt.label.toUpperCase(), null, 1000);
   }
 
   /* ---------------- speakers ---------------- */

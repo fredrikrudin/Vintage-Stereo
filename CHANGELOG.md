@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **FUNCTION knob.** RANDOM, REPEAT and MUTING moved from buttons to one knob (NORMAL / RANDOM / REPEAT / RPT 1 / MUTING). In tuner mode only NORMAL and MUTING are offered.
+- **Compact layout.** `layout: compact` gives about half the height, with INPUT, SPEAKERS, FUNCTION and VOLUME side by side and a smaller display.
+- The MEMORY ☰ button now sits last in the preset row.
 - **Fix:** RANDOM and REPEAT are hidden in tuner mode, and also for players that don't support shuffle or repeat. MUTING and MEMORY stay.
 
 ## v1.3.0 – 2026-11-30

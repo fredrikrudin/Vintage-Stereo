@@ -12,12 +12,18 @@ A Home Assistant Lovelace card for **Spotify** and **internet radio**, styled li
 | **`transport_style: buttons`** | |
 | ![Buttons](images/buttons.png) | |
 
+**`layout: compact`** – half height, all knobs in one row:
+
+![Compact](images/compact.png)
+
 ## Features
 
 - **VFD display.** A seven-segment readout shows track time, the FM/AM frequency, or a clock in standby. Title and artist scroll across a dot-matrix line, and status indicators (TUNER, STEREO, RANDOM, REPEAT, MUTING, MEMORY) light up when active.
 - **Rotary selector knobs.** An INPUT knob switches between Spotify and the tuner, and a SPEAKERS knob picks the Spotify Connect device (`source_list`). Turn a knob by dragging, click it to step to the next position, or click a label to jump straight to it. The mouse wheel and arrow keys also work.
 - **Cassette deck transport.** REW, PLAY, FF, STOP and PAUSE are chunky piano keys like on an 80s tape deck. PLAY and PAUSE stay latched down while active, and pressing PAUSE again releases it. Set `transport_style: buttons` to get the small receiver buttons instead.
-- **Memory scan.** The MEMORY ☰ button, or a tap on the display text, opens a list in the same VFD style with a large TUNING knob. Turn the knob (or use the mouse wheel or arrow keys) to scroll, then press ENTER to play or open a folder, BACK to go up a level and CLOSE to leave. The list shows your presets, the player's favorites/sources and its whole media library (Spotify playlists, Sonos library, radio stations from Radio Browser, and so on).
+- **Memory scan.** The ☰ MEMORY button (last in the preset row), or a tap on the display text, opens a list in the same VFD style with a large TUNING knob. Turn the knob (or use the mouse wheel or arrow keys) to scroll, then press ENTER to play or open a folder, BACK to go up a level and CLOSE to leave. The list shows your presets, the player's favorites/sources and its whole media library (Spotify playlists, Sonos library, radio stations from Radio Browser, and so on).
+- **FUNCTION knob.** One rotary knob with the positions NORMAL, RANDOM, REPEAT, RPT 1 and MUTING sets shuffle, repeat and mute. In tuner mode it only offers NORMAL and MUTING, and positions the player doesn't support are left out.
+- **Compact layout.** `layout: compact` gives roughly half the height: a smaller display, and the INPUT, SPEAKERS, FUNCTION and VOLUME knobs side by side in one row.
 - **Spotify mode.** Play/pause, previous/next, stop, shuffle, repeat and mute. A segmented progress bar shows the position in the track.
 - **Sonos mode.** A third position on the INPUT knob controls one or more Sonos rooms. Your Sonos favorites become preset buttons, and the SPEAKERS knob picks which room to control. Transport, volume, shuffle and repeat work as in Spotify mode.
 - **Local Swedish radio.** With `tuner_source: local` the TUNER presets fill automatically with P1, P2, P3 and the P4 stations closest to your Home Assistant home location, using the Sveriges Radio streams on http-live.sr.se. Any manual presets are added after them. Memory scan in tuner mode also lists every SR channel.
@@ -50,6 +56,7 @@ sonos_entity:                             # optional: adds a SONOS input
   - media_player.kok_sonos
 theme: technics                           # technics | onkyo | silver | champagne
 transport_style: cassette                 # cassette | buttons
+layout: standard                          # standard | compact
 brand: Vintage
 model: VS-880
 spotify_label: Spotify                    # names on the INPUT knob
@@ -95,6 +102,8 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 | `sonos_presets` | Sonos favorites | Preset buttons in Sonos mode. Each one is a favorite name, or `name` + `media_content_id` (+ `media_content_type`). |
 | `sonos_max_favorites` | `8` | The number of favorites shown as buttons when `sonos_presets` is not set (max 10). |
 | `theme` | `technics` | The finish: `technics`, `onkyo`, `silver` or `champagne`. |
+| `layout` | `standard` | `compact` gives about half the height, with all knobs in one row and a smaller display. |
+| `function_title` | `Function` | The title under the FUNCTION knob. |
 | `transport_style` | `cassette` | `cassette` gives tape-deck piano keys and `buttons` gives the small receiver buttons. |
 | `brand` / `model` | `Vintage` / `VS-880` | The text on the front panel. |
 | `spotify_label` / `tuner_label` / `sonos_label` | `Spotify` / `Tuner` / `Sonos` | The names of the positions on the INPUT knob. |
