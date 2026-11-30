@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.5.0 – 2026-11-30
 - **Design width setting.** `width: auto | wide | narrow`. `wide` forces the full-width receiver design in any column, scaled to fit, and `narrow` forces the stacked design.
 - **FUNCTION knob.** RANDOM, REPEAT and MUTING moved from buttons to one knob (NORMAL / RANDOM / REPEAT / RPT 1 / MUTING). In tuner mode only NORMAL and MUTING are offered.
 - **Compact layout.** `layout: compact` gives about half the height, with INPUT, SPEAKERS, FUNCTION and VOLUME side by side and a smaller display.
