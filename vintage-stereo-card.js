@@ -513,6 +513,61 @@ class RotarySelector {
 /*  Card                                                               */
 /* ------------------------------------------------------------------ */
 
+/* ------------------------------------------------------------------ */
+/*  Sveriges Radio stations (streams on http-live.sr.se)               */
+/* ------------------------------------------------------------------ */
+
+const SR_BASE = "https://http-live.sr.se/";
+const SR_NATIONAL = [
+  { name: "P1", slug: "p1" },
+  { name: "P2", slug: "p2" },
+  { name: "P3", slug: "p3" },
+];
+// Local P4 stations with the approximate position of each station's home town.
+const SR_P4 = [
+  { name: "P4 Blekinge", slug: "p4blekinge", lat: 56.16, lon: 15.59 },
+  { name: "P4 Dalarna", slug: "p4dalarna", lat: 60.61, lon: 15.63 },
+  { name: "P4 Gotland", slug: "p4gotland", lat: 57.64, lon: 18.30 },
+  { name: "P4 Gävleborg", slug: "p4gavleborg", lat: 60.67, lon: 17.14 },
+  { name: "P4 Göteborg", slug: "p4goteborg", lat: 57.71, lon: 11.97 },
+  { name: "P4 Halland", slug: "p4halland", lat: 56.67, lon: 12.86 },
+  { name: "P4 Jämtland", slug: "p4jamtland", lat: 63.18, lon: 14.64 },
+  { name: "P4 Jönköping", slug: "p4jonkoping", lat: 57.78, lon: 14.16 },
+  { name: "P4 Kalmar", slug: "p4kalmar", lat: 56.66, lon: 16.36 },
+  { name: "P4 Kristianstad", slug: "p4kristianstad", lat: 56.03, lon: 14.16 },
+  { name: "P4 Kronoberg", slug: "p4kronoberg", lat: 56.88, lon: 14.81 },
+  { name: "P4 Malmöhus", slug: "p4malmo", lat: 55.60, lon: 13.00 },
+  { name: "P4 Norrbotten", slug: "p4norrbotten", lat: 65.58, lon: 22.15 },
+  { name: "P4 Sjuhärad", slug: "p4sjuharad", lat: 57.72, lon: 12.94 },
+  { name: "P4 Skaraborg", slug: "p4skaraborg", lat: 58.39, lon: 13.85 },
+  { name: "P4 Stockholm", slug: "p4stockholm", lat: 59.33, lon: 18.07 },
+  { name: "P4 Sörmland", slug: "p4sormland", lat: 59.37, lon: 16.51 },
+  { name: "P4 Uppland", slug: "p4uppland", lat: 59.86, lon: 17.64 },
+  { name: "P4 Värmland", slug: "p4varmland", lat: 59.40, lon: 13.51 },
+  { name: "P4 Väst", slug: "p4vast", lat: 58.35, lon: 11.94 },
+  { name: "P4 Västerbotten", slug: "p4vasterbotten", lat: 63.83, lon: 20.26 },
+  { name: "P4 Västernorrland", slug: "p4vasternorrland", lat: 62.39, lon: 17.31 },
+  { name: "P4 Västmanland", slug: "p4vastmanland", lat: 59.61, lon: 16.55 },
+  { name: "P4 Örebro", slug: "p4orebro", lat: 59.27, lon: 15.21 },
+  { name: "P4 Östergötland", slug: "p4ostergotland", lat: 58.41, lon: 15.62 },
+];
+const SR_EXTRA = [
+  { name: "P2 Musik", slug: "p2musik" },
+  { name: "P4 Radiosporten", slug: "p4sport" },
+  { name: "SR Klassiskt", slug: "srklassiskt" },
+  { name: "Din Gata", slug: "dingata" },
+  { name: "SR Sápmi", slug: "srsapmi" },
+];
+const srUrl = (slug) => `${SR_BASE}${slug}-mp3-192`;
+const srPreset = (st) => ({ name: st.name, url: srUrl(st.slug), media_content_type: "music", sr: true });
+
+function kmBetween(lat1, lon1, lat2, lon2) {
+  const r = Math.PI / 180;
+  const a = Math.sin(((lat2 - lat1) * r) / 2) ** 2 +
+    Math.cos(lat1 * r) * Math.cos(lat2 * r) * Math.sin(((lon2 - lon1) * r) / 2) ** 2;
+  return 12742 * Math.asin(Math.sqrt(a));
+}
+
 const SPECTRUM_BARS = 14;
 const PROGRESS_SEGS = 32;
 const OFF_STATES = ["off", "unavailable", "unknown", "standby"];
@@ -529,6 +584,8 @@ class VintageStereoCard extends HTMLElement {
       entity: "Spotify media player",
       radio_entity: "Radio player (speaker that plays the streams)",
       sonos_entity: "Sonos rooms (adds a SONOS input)",
+      tuner_source: "Tuner stations",
+      local_p4_count: "Number of nearby P4 stations",
       sonos_label: "Name of the Sonos input",
       theme: "Finish",
       brand: "Brand text",
@@ -547,6 +604,19 @@ class VintageStereoCard extends HTMLElement {
       schema: [
         { name: "entity", required: true, selector: { entity: { domain: "media_player" } } },
         { name: "radio_entity", selector: { entity: { domain: "media_player" } } },
+        {
+          name: "tuner_source",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "manual", label: "Manual (presets in YAML)" },
+                { value: "local", label: "Local – Sveriges Radio near my home location" },
+              ],
+            },
+          },
+        },
+        { name: "local_p4_count", selector: { number: { min: 1, max: 6, mode: "box" } } },
         { name: "sonos_entity", selector: { entity: { domain: "media_player", integration: "sonos", multiple: true } } },
         {
           name: "theme",
@@ -608,6 +678,8 @@ class VintageStereoCard extends HTMLElement {
       computeHelper: (s) =>
         s.name === "radio_entity"
           ? "Optional. Spotify Connect devices usually cannot play radio streams – pick e.g. a Cast, Sonos or VLC player. Add stations under 'presets' in YAML."
+          : s.name === "tuner_source"
+          ? "Local fills the TUNER presets with P1, P2, P3 and the nearest P4 stations based on your Home Assistant home location (Sweden only). Manual presets are added after them."
           : s.name === "speaker_labels"
           ? "Rename speakers on the knob, e.g.  Living Room Speaker: Vardagsrum"
           : undefined,
@@ -640,7 +712,7 @@ class VintageStereoCard extends HTMLElement {
       transport_style: "cassette",
       show_clock: true,
       ...config,
-      presets: norm(config.presets, "radio"),
+      manual_presets: norm(config.presets, "radio"),
       spotify_presets: norm(config.spotify_presets, "spotify"),
       sonos_presets: (Array.isArray(config.sonos_presets) ? config.sonos_presets : []).slice(0, 10)
         .map((p, i) => ({ ...(typeof p === "string" ? { source: p } : p), _i: i })),
@@ -651,6 +723,9 @@ class VintageStereoCard extends HTMLElement {
       const saved = localStorage.getItem(this._storeKey("mode"));
       if (saved === "radio" || saved === "spotify" || saved === "sonos") this._mode = saved;
     } catch (e) { /* storage unavailable */ }
+    // `presets` is computed: manual stations, or Sveriges Radio stations near the home location.
+    Object.defineProperty(this._config, "presets", { get: () => this._tunerPresets(), enumerable: false });
+    this._tunerCache = null;
     if (this._mode === "radio" && !this._config.presets.length) this._mode = "spotify";
     if (this._mode === "sonos" && !this._config.sonos.length) this._mode = "spotify";
     this._built = false;
@@ -680,6 +755,26 @@ class VintageStereoCard extends HTMLElement {
   /* ---------------- helpers ---------------- */
 
   _storeKey(k) { return `vintage-stereo:${this._config?.entity}:${k}`; }
+
+  _tunerPresets() {
+    const c = this._config;
+    if ((c.tuner_source || "manual") !== "local") return c.manual_presets;
+    const lat = Number(c.tuner_latitude ?? this._hass?.config?.latitude ?? 59.33);
+    const lon = Number(c.tuner_longitude ?? this._hass?.config?.longitude ?? 18.07);
+    const count = Math.max(1, Math.min(6, Number(c.local_p4_count) || 3));
+    const key = `${lat},${lon},${count},${c.manual_presets.length}`;
+    if (this._tunerCache?.key === key) return this._tunerCache.list;
+    const near = SR_P4
+      .map((st) => ({ st, d: kmBetween(lat, lon, st.lat, st.lon) }))
+      .sort((x, y) => x.d - y.d)
+      .slice(0, count)
+      .map(({ st }) => srPreset(st));
+    const list = [...SR_NATIONAL.map(srPreset), ...near, ...c.manual_presets]
+      .slice(0, 10)
+      .map((p, i) => ({ ...p, _i: i }));
+    this._tunerCache = { key, list };
+    return list;
+  }
 
   _sonosRoom() {
     const list = this._config.sonos;
@@ -1292,6 +1387,17 @@ class VintageStereoCard extends HTMLElement {
         load: async () => sources.map((src) => ({
           title: src, play: true, run: () => { this._call("select_source", { source: src }); this._flashMsg(src, "LOADING...", 1400); },
         })),
+      });
+    }
+    if (this._mode === "radio" && (this._config.tuner_source === "local" || this._config.sr_browser)) {
+      const playUrl = (st) => () => {
+        this._call("play_media", { media_content_id: srUrl(st.slug), media_content_type: "music" });
+        this._flashMsg(st.name, "SVERIGES RADIO", 1600);
+      };
+      menus.push({
+        title: "Sveriges Radio – all channels",
+        expand: true,
+        load: async () => [...SR_NATIONAL, ...SR_EXTRA, ...SR_P4].map((st) => ({ title: st.name, play: true, run: playUrl(st) })),
       });
     }
     if (this._config.browse !== false) {

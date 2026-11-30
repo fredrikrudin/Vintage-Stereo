@@ -20,6 +20,7 @@ A Home Assistant Lovelace card for **Spotify** and **internet radio**, styled li
 - **Memory scan.** The MEMORY ☰ button, or a tap on the display text, opens a list in the same VFD style with a large TUNING knob. Turn the knob (or use the mouse wheel or arrow keys) to scroll, then press ENTER to play or open a folder, BACK to go up a level and CLOSE to leave. The list shows your presets, the player's favorites/sources and its whole media library (Spotify playlists, Sonos library, radio stations from Radio Browser, and so on).
 - **Spotify mode.** Play/pause, previous/next, stop, shuffle, repeat and mute. A segmented progress bar shows the position in the track.
 - **Sonos mode.** A third position on the INPUT knob controls one or more Sonos rooms. Your Sonos favorites become preset buttons, and the SPEAKERS knob picks which room to control. Transport, volume, shuffle and repeat work as in Spotify mode.
+- **Local Swedish radio.** With `tuner_source: local` the TUNER presets fill automatically with P1, P2, P3 and the P4 stations closest to your Home Assistant home location, using the Sveriges Radio streams on http-live.sr.se. Any manual presets are added after them. Memory scan in tuner mode also lists every SR channel.
 - **Tuner mode.** Up to 10 station presets. A tuning needle slides across the FM or AM scale, and the ⏮ ⏭ buttons step between stations.
 - **Playlist memory.** Optional preset buttons that start Spotify playlists, albums or artists.
 - **Volume knob.** Turn it by dragging in a circle, with the mouse wheel, or with the arrow keys.
@@ -59,7 +60,9 @@ speaker_labels:                           # rename speakers on the SPEAKERS knob
 speakers:                                 # optional: only these speakers, in this order
   - Living Room Speaker
   - Kitchen Nest Mini
-presets:                                  # TUNER buttons (max 10)
+tuner_source: manual                      # manual | local (Sveriges Radio near home)
+local_p4_count: 3                         # with local: number of nearby P4 stations
+presets:                                  # TUNER buttons (max 10, added after local ones)
   - name: P1
     frequency: 90.2                       # optional, positions the needle
     url: https://http-live.sr.se/p1-mp3-192
@@ -102,6 +105,9 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 | `speakers` | all | Shows only these speakers (original names), in this order. |
 | `show_spectrum` | `true` | Shows the spectrum analyser. |
 | `show_clock` | `true` | Shows a clock in standby. |
+| `tuner_source` | `manual` | `manual`: the TUNER presets come from `presets`. `local`: P1, P2, P3 and the nearest P4 stations based on the home location (Sweden only), followed by any `presets`. |
+| `local_p4_count` | `3` | The number of nearby P4 stations with `local` (1–6). |
+| `tuner_latitude` / `tuner_longitude` | home location | Overrides the position used to pick P4 stations. |
 | `presets` | – | Radio stations: `name`, `url` (or `media_content_id`), `media_content_type` (default `music`), `frequency`, `band` (`FM`/`AM`/`DAB`), `short`, `info`, `entity` (overrides `radio_entity`). |
 | `spotify_presets` | – | Spotify URIs: `name`, `uri`, and `media_content_type` (worked out from the URI if left out), `short`, `entity`. |
 
@@ -111,13 +117,14 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 - All names can also be set in the visual editor.
 - The card remembers the selected mode and the last radio station in the browser.
 - The POWER button uses `turn_on`/`turn_off` when the player supports it. Otherwise it toggles play and pause.
+- With `local`, the P4 stations are picked by distance to each station's home town, so near a county border the order can differ from the official coverage area. The streams use `https://http-live.sr.se/<channel>-mp3-192`.
 - The spectrum analyser is decorative. Home Assistant does not expose real audio levels.
 
 ## Demo
 Open `demo/index.html` in a browser to try the card against a simulated Home Assistant.
 
 ## Disclaimer
-This is a hobby project. It is not affiliated with, endorsed by or sponsored by Spotify, Sonos, Panasonic/Technics or Onkyo. The design is only inspired by hi-fi equipment from the late 1980s.
+This is a hobby project. It is not affiliated with, endorsed by or sponsored by Spotify, Sonos, Sveriges Radio, Panasonic/Technics or Onkyo. The design is only inspired by hi-fi equipment from the late 1980s.
 
 ## License
 [CC BY-NC 4.0](LICENSE) – free to use and modify for non-commercial purposes, with attribution.

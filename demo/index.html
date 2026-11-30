@@ -70,6 +70,7 @@ const library = {
     ({ title: t, media_content_id: "media-source://radio/demo" + i, media_content_type: "audio/mpeg", can_expand: false, can_play: true })),
 };
 let hass = {
+  config: { latitude: 58.41, longitude: 15.62 },   // demo home: Linköping
   states: { ...states },
   entities: { "media_player.spotify": { platform: "spotify" }, "media_player.sonos_vardagsrum": { platform: "sonos" }, "media_player.sonos_kok": { platform: "sonos" } },
   callWS(msg) {
@@ -112,13 +113,11 @@ const config = {
   radio_entity: "media_player.kok",
   speaker_labels: { "Living Room Speaker": "Vardagsrum" },
   sonos_entity: ["media_player.sonos_vardagsrum", "media_player.sonos_kok"],
-  presets: [
-    { name: "P1 Musik", frequency: 90.2, url: "https://http-live.sr.se/p1-mp3-192" },
-    { name: "P2 Musik", frequency: 96.2, url: "https://http-live.sr.se/p2musik-mp3-192" },
-    { name: "P3", frequency: 99.3, url: "https://http-live.sr.se/p3-mp3-192" },
-    { name: "P4 Stockholm", frequency: 103.3, url: "https://http-live.sr.se/p4stockholm-mp3-192" },
-    { name: "Rix FM", frequency: 106.7, url: "https://example.invalid/rix" },
-    { name: "Mix Megapol", frequency: 104.3, url: "https://example.invalid/mix" },
+  tuner_source: "local",          // P1, P2, P3 + nearest P4 stations from the home location
+  local_p4_count: 3,
+  presets: [                       // manual stations are added after the local ones
+    { name: "Rix FM", url: "https://example.invalid/rix" },
+    { name: "Mix Megapol", url: "https://example.invalid/mix" },
   ],
   spotify_presets: [
     { name: "80s Hits", uri: "spotify:playlist:37i9dQZF1DXb57FjYWz00c" },

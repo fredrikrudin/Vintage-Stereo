@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- **Local Swedish radio.** `tuner_source: local` fills the TUNER presets with P1, P2, P3 and the nearest P4 stations (`local_p4_count`, default 3) based on the Home Assistant home location, using the http-live.sr.se streams. Manual `presets` are added after them.
+- Memory scan in tuner mode gets a "Sveriges Radio – all channels" list.
+- New options: `tuner_source`, `local_p4_count`, `tuner_latitude`, `tuner_longitude`.
+
 ## v1.2.0 – 2026-11-30
 - **Memory scan popup.** A VFD-style list with a TUNING knob for browsing presets, favorites and the media library (playlists, radio stations). It opens with the new MEMORY ☰ button or a tap on the display.
 - **Fix:** the SPEAKERS knob no longer shows playlists or favorites from players whose source list is not speakers. New option `speaker_mode` (`auto` | `source` | `off`).
