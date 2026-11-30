@@ -1141,6 +1141,12 @@ class VintageStereoCard extends HTMLElement {
     this.shadowRoot.querySelector('[data-key="play"]')?.classList.toggle("down", playing || state === "paused");
     this.shadowRoot.querySelector('[data-key="pause"]')?.classList.toggle("down", state === "paused");
     this._setLed("shuffle", !radio && a.shuffle);
+    // RANDOM / REPEAT only make sense for Spotify and Sonos (and only if the player supports them).
+    const feats = a.supported_features || 0;
+    const shuffleBtn = this.shadowRoot.querySelector('[data-act="shuffle"]');
+    const repeatBtn = this.shadowRoot.querySelector('[data-act="repeat"]');
+    if (shuffleBtn) shuffleBtn.hidden = radio || (feats > 0 && !(feats & 32768));
+    if (repeatBtn) repeatBtn.hidden = radio || (feats > 0 && !(feats & 262144));
     this._setLed("repeat", !radio && a.repeat && a.repeat !== "off");
     this._setLed("mute", a.is_volume_muted);
     const inputs = [{ id: "spotify", label: c.spotify_label || "Spotify" }];
