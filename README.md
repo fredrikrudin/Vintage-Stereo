@@ -13,7 +13,8 @@ A Home Assistant Lovelace card for **Spotify** and **internet radio**, styled li
 ## Features
 
 - **VFD display.** A seven-segment readout shows track time, the FM/AM frequency, or a clock in standby. Title and artist scroll across a dot-matrix line, and status indicators (TUNER, STEREO, RANDOM, REPEAT, MUTING, MEMORY) light up when active.
-- **Spotify mode.** Play/pause, previous/next, stop, shuffle, repeat and mute. A segmented progress bar shows the position in the track, and the SPEAKER button cycles through Spotify Connect devices (`source_list`).
+- **Rotary selector knobs.** An INPUT knob switches between Spotify and the tuner, and a SPEAKERS knob picks the Spotify Connect device (`source_list`). Turn a knob by dragging, click it to step to the next position, or click a label to jump straight to it. The mouse wheel and arrow keys also work.
+- **Spotify mode.** Play/pause, previous/next, stop, shuffle, repeat and mute. A segmented progress bar shows the position in the track.
 - **Tuner mode.** Up to 10 station presets. A tuning needle slides across the FM or AM scale, and the ⏮ ⏭ buttons step between stations.
 - **Playlist memory.** Optional preset buttons that start Spotify playlists, albums or artists.
 - **Volume knob.** Turn it by dragging in a circle, with the mouse wheel, or with the arrow keys.
@@ -41,6 +42,14 @@ radio_entity: media_player.kok            # speaker that plays the radio streams
 theme: technics                           # technics | onkyo | silver | champagne
 brand: Vintage
 model: VS-880
+spotify_label: Spotify                    # names on the INPUT knob
+tuner_label: Radio
+speaker_labels:                           # rename speakers on the SPEAKERS knob
+  Living Room Speaker: Vardagsrum
+  Kitchen Nest Mini: Kök
+speakers:                                 # optional: only these speakers, in this order
+  - Living Room Speaker
+  - Kitchen Nest Mini
 presets:                                  # TUNER buttons (max 10)
   - name: P1
     frequency: 90.2                       # optional, positions the needle
@@ -68,13 +77,19 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 | `radio_entity` | `entity` | The player used for radio streams. Spotify Connect devices usually **cannot** play streams, so use a Cast, Sonos, VLC or similar player. |
 | `theme` | `technics` | The finish: `technics`, `onkyo`, `silver` or `champagne`. |
 | `brand` / `model` | `Vintage` / `VS-880` | The text on the front panel. |
+| `spotify_label` / `tuner_label` | `Spotify` / `Tuner` | The names of the positions on the INPUT knob. |
+| `input_title` / `speakers_title` | `Input` / `Speakers` | The titles under the selector knobs. |
+| `speaker_labels` | – | Renames speakers on the SPEAKERS knob, written as `original name: new name`. |
+| `speakers` | all | Shows only these speakers (original names), in this order. |
 | `show_spectrum` | `true` | Shows the spectrum analyser. |
 | `show_clock` | `true` | Shows a clock in standby. |
 | `presets` | – | Radio stations: `name`, `url` (or `media_content_id`), `media_content_type` (default `music`), `frequency`, `band` (`FM`/`AM`/`DAB`), `short`, `info`, `entity` (overrides `radio_entity`). |
 | `spotify_presets` | – | Spotify URIs: `name`, `uri`, and `media_content_type` (worked out from the URI if left out), `short`, `entity`. |
 
 ### Notes
-- The TUNER button only appears when at least one radio preset is configured.
+- The SPEAKERS knob shows the `source_list` of the active player and is hidden when that player has fewer than two sources. This usually means it is hidden in tuner mode.
+- The INPUT knob only appears when at least one radio preset is configured.
+- All names can also be set in the visual editor.
 - The card remembers the selected mode and the last radio station in the browser.
 - The POWER button uses `turn_on`/`turn_off` when the player supports it. Otherwise it toggles play and pause.
 - The spectrum analyser is decorative. Home Assistant does not expose real audio levels.
