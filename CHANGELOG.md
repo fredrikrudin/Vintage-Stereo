@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.2.0 – 2026-11-30
 - **Memory scan popup.** A VFD-style list with a TUNING knob for browsing presets, favorites and the media library (playlists, radio stations). It opens with the new MEMORY ☰ button or a tap on the display.
 - **Fix:** the SPEAKERS knob no longer shows playlists or favorites from players whose source list is not speakers. New option `speaker_mode` (`auto` | `source` | `off`).
 - **Sonos input.** `sonos_entity` (one room or a list) adds a SONOS position to the INPUT knob. In Sonos mode the preset buttons show the Sonos favorites (or `sonos_presets`), and the SPEAKERS knob picks the room to control.
