@@ -130,13 +130,35 @@ ha-card { display:block;
 .model b { color:var(--label); font-weight:700; margin-left:8px; letter-spacing:.12em; }
 
 /* --- main row ---------------------------------------------------- */
-.main { display:grid; grid-template-columns:auto 1fr auto; gap:14px; align-items:center; padding:12px 4px 10px; }
+.main { display:grid; grid-template-columns:auto 1fr auto; grid-template-areas:"power vfd vol";
+  gap:14px; align-items:center; padding:12px 4px 10px; }
+.power-col { grid-area:power; } .vfd { grid-area:vfd; } .knob-col { grid-area:vol; }
+[hidden] { display:none !important; }
 
 .power-col { display:flex; flex-direction:column; align-items:center; gap:10px; }
 .phones { width:20px; height:20px; border-radius:50%;
   background:radial-gradient(circle, #000 0 30%, #777 32% 46%, #222 50% 100%);
   box-shadow: inset 0 1px 2px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.15); }
 .tiny { font-size:8px; letter-spacing:.16em; color:var(--label-dim); text-transform:uppercase; text-align:center; line-height:1.3; }
+
+/* --- rotary selector knobs (input / speakers) ------------------- */
+.rsel { display:flex; flex-direction:column; align-items:center; gap:0; }
+.rsel-wrap { position:relative; width:150px; height:96px; outline:none; }
+.rsel-wrap:focus-visible { filter:drop-shadow(0 0 4px var(--vfd)); }
+.rsel-knob { position:absolute; left:52px; top:44px; width:46px; height:46px; touch-action:none; cursor:grab; }
+.rsel-knob .knob-skirt { inset:0; }
+.rsel-knob .knob { inset:3px; }
+.rsel-pointer { position:absolute; inset:3px; border-radius:50%; transition:transform .25s cubic-bezier(.3,1.4,.5,1); }
+.rsel-pointer::after { content:""; position:absolute; left:50%; top:2px; width:3px; height:12px; margin-left:-1.5px; border-radius:1px;
+  background:rgba(0,0,0,.7); box-shadow:0 1px 0 rgba(255,255,255,.35); }
+.theme-onkyo .rsel-pointer::after { background:var(--led); box-shadow:0 0 5px var(--led); }
+.rsel-opt { position:absolute; width:0; height:0; }
+.rsel-dot { position:absolute; width:5px; height:5px; margin:-2.5px 0 0 -2.5px; border-radius:50%; background:var(--label-dim); opacity:.7; }
+.rsel-opt.on .rsel-dot { background:var(--led); opacity:1; box-shadow:0 0 4px var(--led), 0 0 8px var(--led); }
+.rsel-lbl { position:absolute; white-space:nowrap; max-width:72px; overflow:hidden; text-overflow:ellipsis; cursor:pointer;
+  font-size:7.5px; font-weight:700; letter-spacing:.1em; text-transform:uppercase; color:var(--label-dim); padding:2px 1px; }
+.rsel-opt.on .rsel-lbl { color:var(--label); }
+.rsel-lbl:hover { color:var(--label); }
 
 /* --- VFD --------------------------------------------------------- */
 .vfd {
@@ -257,7 +279,7 @@ ha-card { display:block;
 
 /* --- narrow layouts --------------------------------------------- */
 @container (max-width: 560px) {
-  .main { grid-template-columns:1fr auto; }
+  .main { grid-template-columns:1fr auto; grid-template-areas:"vfd vol"; }
   .power-col { display:none; }
   .knob-wrap { width:96px; height:96px; }
   .knob-ticks { -webkit-mask:radial-gradient(circle, transparent 0 42px, #000 43px 47px, transparent 48px);
@@ -269,7 +291,7 @@ ha-card { display:block;
   .brand { font-size:13px; letter-spacing:.24em; }
 }
 @container (max-width: 420px) {
-  .main { grid-template-columns:1fr; }
+  .main { grid-template-columns:1fr; grid-template-areas:"vfd" "vol"; }
   .knob-col { flex-direction:row; justify-content:center; gap:16px; }
   .knob-minmax { display:none; }
   .model span { display:none; }
@@ -286,6 +308,134 @@ const ICON = {
   play: '<svg viewBox="0 0 12 10"><path d="M0 0v10l6-5zM7 0h2v10H7zM10 0h2v10h-2z"/></svg>',
   stop: '<svg viewBox="0 0 12 10"><path d="M1.5 0.5h9v9h-9z"/></svg>',
 };
+
+/* ------------------------------------------------------------------ */
+/*  Rotary selector knob (used for input and speakers)                 */
+/* ------------------------------------------------------------------ */
+
+class RotarySelector {
+  constructor(host, title, onSelect) {
+    this.host = host;
+    this.onSelect = onSelect;
+    this.options = [];
+    this.angles = [];
+    this.idx = -1;
+    this.drag = null;
+    this.key = null;
+    host.innerHTML = `
+      <div class="rsel-wrap" tabindex="0" role="listbox">
+        <div class="rsel-pos"></div>
+        <div class="rsel-knob" title="Turn or click to change">
+          <div class="knob-skirt"></div><div class="knob"></div><div class="rsel-pointer"></div>
+        </div>
+      </div>
+      <div class="knob-label"></div>`;
+    host.querySelector(".knob-label").textContent = String(title).toUpperCase();
+    host.querySelector(".rsel-wrap").setAttribute("aria-label", title);
+    this.pos = host.querySelector(".rsel-pos");
+    this.knob = host.querySelector(".rsel-knob");
+    this.pointer = host.querySelector(".rsel-pointer");
+    this._bind(host.querySelector(".rsel-wrap"));
+  }
+
+  setOptions(opts) {
+    const key = opts.map((o) => `${o.id}\u0001${o.label}`).join("\u0000");
+    this.host.hidden = opts.length < 2;
+    if (key === this.key) return;
+    this.key = key;
+    this.options = opts;
+    const n = opts.length;
+    const span = n === 2 ? 45 : Math.min(115, 28 * (n - 1));
+    this.angles = opts.map((_, i) => (n > 1 ? -span + (i * 2 * span) / (n - 1) : 0));
+    const cx = 75, cy = 67; // knob centre inside .rsel-wrap
+    this.pos.innerHTML = "";
+    opts.forEach((o, i) => {
+      const rad = (this.angles[i] * Math.PI) / 180;
+      const sin = Math.sin(rad), cos = Math.cos(rad);
+      const opt = document.createElement("div");
+      opt.className = "rsel-opt";
+      opt.style.left = `${cx + 30 * sin}px`;
+      opt.style.top = `${cy - 30 * cos}px`;
+      opt.innerHTML = '<div class="rsel-dot"></div>';
+      const lbl = document.createElement("div");
+      lbl.className = "rsel-lbl";
+      lbl.textContent = o.label;
+      lbl.title = o.label;
+      lbl.style.left = `${8 * sin}px`;
+      lbl.style.top = `${-8 * cos}px`;
+      lbl.style.transform = `translate(${-50 + 50 * sin}%, ${-50 - 45 * cos}%)`;
+      lbl.addEventListener("click", () => this.onSelect(i));
+      opt.appendChild(lbl);
+      this.pos.appendChild(opt);
+    });
+    this.idx = -2; // force redraw
+  }
+
+  setValue(idx, dim) {
+    if (this.drag != null) idx = this.drag;
+    this.idx = idx;
+    const ang = idx >= 0 ? this.angles[idx] : (this.angles[0] ?? 0) - 30;
+    this.pointer.style.transform = `rotate(${ang}deg)`;
+    [...this.pos.children].forEach((o, i) => o.classList.toggle("on", i === idx && !dim));
+  }
+
+  _bind(wrap) {
+    const k = this.knob;
+    let start = null, moved = false;
+    const nearest = (ev) => {
+      const r = k.getBoundingClientRect();
+      const ang = (Math.atan2(ev.clientX - (r.left + r.width / 2), -(ev.clientY - (r.top + r.height / 2))) * 180) / Math.PI;
+      let best = 0, bd = Infinity;
+      this.angles.forEach((a, i) => { const d = Math.abs(a - ang); if (d < bd) { bd = d; best = i; } });
+      return best;
+    };
+    k.addEventListener("pointerdown", (ev) => {
+      if (!this.options.length) return;
+      k.setPointerCapture(ev.pointerId);
+      k.style.cursor = "grabbing";
+      start = { x: ev.clientX, y: ev.clientY };
+      moved = false;
+    });
+    k.addEventListener("pointermove", (ev) => {
+      if (!start) return;
+      if (!moved && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) < 6) return;
+      moved = true;
+      const i = nearest(ev);
+      if (i !== this.drag) { this.drag = i; this.setValue(i, false); }
+    });
+    const end = (cancel) => {
+      if (!start) return;
+      start = null;
+      k.style.cursor = "";
+      const n = this.options.length;
+      const target = moved ? this.drag : (Math.max(-1, this.idx) + 1) % n; // click = next position
+      this.drag = null;
+      if (!cancel && target != null) this.onSelect(target);
+    };
+    k.addEventListener("pointerup", () => end(false));
+    k.addEventListener("pointercancel", () => end(true));
+    const step = (d) => {
+      const n = this.options.length;
+      if (!n) return;
+      const i = Math.min(n - 1, Math.max(0, (this.idx < 0 ? 0 : this.idx) + d));
+      if (i !== this.idx) this.onSelect(i);
+    };
+    let wheelT = 0;
+    wrap.addEventListener("wheel", (ev) => {
+      ev.preventDefault();
+      const now = Date.now();
+      if (now - wheelT < 350) return; // one detent per notch
+      wheelT = now;
+      step(ev.deltaY > 0 ? 1 : -1);
+    }, { passive: false });
+    wrap.addEventListener("keydown", (ev) => {
+      const d = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 }[ev.key];
+      if (d == null) return;
+      ev.preventDefault();
+      step(d);
+    });
+  }
+}
 
 /* ------------------------------------------------------------------ */
 /*  Card                                                               */
@@ -311,6 +461,11 @@ class VintageStereoCard extends HTMLElement {
       model: "Model text",
       show_spectrum: "Show spectrum analyser",
       show_clock: "Show clock in standby",
+      spotify_label: "Name of the Spotify input",
+      tuner_label: "Name of the tuner input",
+      input_title: "Title of the input knob",
+      speakers_title: "Title of the speaker knob",
+      speaker_labels: "Speaker names (original: new name)",
     };
     return {
       schema: [
@@ -335,6 +490,13 @@ class VintageStereoCard extends HTMLElement {
           { name: "model", selector: { text: {} } },
         ] },
         { type: "grid", name: "", schema: [
+          { name: "spotify_label", selector: { text: {} } },
+          { name: "tuner_label", selector: { text: {} } },
+          { name: "input_title", selector: { text: {} } },
+          { name: "speakers_title", selector: { text: {} } },
+        ] },
+        { name: "speaker_labels", selector: { object: {} } },
+        { type: "grid", name: "", schema: [
           { name: "show_spectrum", selector: { boolean: {} } },
           { name: "show_clock", selector: { boolean: {} } },
         ] },
@@ -343,6 +505,8 @@ class VintageStereoCard extends HTMLElement {
       computeHelper: (s) =>
         s.name === "radio_entity"
           ? "Optional. Spotify Connect devices usually cannot play radio streams – pick e.g. a Cast, Sonos or VLC player. Add stations under 'presets' in YAML."
+          : s.name === "speaker_labels"
+          ? "Rename speakers on the knob, e.g.  Living Room Speaker: Vardagsrum"
           : undefined,
     };
   }
@@ -523,14 +687,8 @@ class VintageStereoCard extends HTMLElement {
           </div>
 
           <div class="controls">
-            <div class="group">
-              <div class="group-title">Input selector</div>
-              <div class="btns">
-                <button class="btn" data-act="mode-spotify"><span class="led" data-led="spotify"></span><span class="cap">SPOTIFY</span></button>
-                <button class="btn" data-act="mode-radio" ${c.presets.length ? "" : "hidden"}><span class="led" data-led="radio"></span><span class="cap">TUNER</span></button>
-                <button class="btn" data-act="source" data-el="source-btn"><span class="led" data-led="source"></span><span class="cap">SPEAKER</span></button>
-              </div>
-            </div>
+            <div class="rsel" data-el="in-sel"></div>
+            <div class="rsel" data-el="spk-sel"></div>
 
             <div class="group">
               <div class="group-title" data-el="transport-title">Transport</div>
@@ -577,7 +735,7 @@ class VintageStereoCard extends HTMLElement {
       presets: $('[data-el="presets"]'),
       presetGroup: $('[data-el="preset-group"]'),
       presetTitle: $('[data-el="preset-title"]'),
-      sourceBtn: $('[data-el="source-btn"]'),
+
     };
     this._el.brand.textContent = c.brand;
     this._el.model.textContent = c.model;
@@ -590,6 +748,11 @@ class VintageStereoCard extends HTMLElement {
       b.addEventListener("click", (ev) => this._onAction(b.dataset.act, ev))
     );
     this._bindKnob();
+    this._inSel = new RotarySelector($('[data-el="in-sel"]'), c.input_title || "Input", (i) => {
+      const id = this._inSel.options[i]?.id;
+      if (id && id !== this._mode) this._setMode(id);
+    });
+    this._spkSel = new RotarySelector($('[data-el="spk-sel"]'), c.speakers_title || "Speakers", (i) => this._selectSpeaker(i));
     this._built = true;
   }
 
@@ -699,8 +862,17 @@ class VintageStereoCard extends HTMLElement {
     this._setLed("shuffle", !radio && a.shuffle);
     this._setLed("repeat", !radio && a.repeat && a.repeat !== "off");
     this._setLed("mute", a.is_volume_muted);
-    this._el.sourceBtn.hidden = !(a.source_list && a.source_list.length > 1);
-    this._setLed("source", !!a.source && !off);
+    const inputs = [{ id: "spotify", label: c.spotify_label || "Spotify" }];
+    if (c.presets.length) inputs.push({ id: "radio", label: c.tuner_label || "Tuner" });
+    this._inSel.setOptions(inputs);
+    this._inSel.setValue(inputs.findIndex((o) => o.id === this._mode), false);
+    const labels = c.speaker_labels || {};
+    const spk = this._speakerList(a).map((src) => ({ id: src, label: labels[src] || src }));
+    this._spkSel.setOptions(spk);
+    const pend = this._selPending;
+    if (pend && (a.source === pend.src || Date.now() - pend.t > 4000)) this._selPending = null;
+    const curSrc = this._selPending ? this._selPending.src : a.source;
+    this._spkSel.setValue(spk.findIndex((o) => o.id === curSrc), off);
 
     // Preset LEDs
     const cur = radio ? this._currentRadioPreset() : this._currentSpotifyPreset();
@@ -875,6 +1047,25 @@ class VintageStereoCard extends HTMLElement {
     });
   }
 
+  /* ---------------- speakers ---------------- */
+
+  _speakerList(a) {
+    let list = Array.isArray(a?.source_list) ? a.source_list : [];
+    const only = this._config.speakers;
+    if (Array.isArray(only) && only.length) list = only.filter((s) => list.includes(s));
+    return list;
+  }
+
+  _selectSpeaker(i) {
+    const opt = this._spkSel.options[i];
+    if (!opt) return;
+    this._flashMsg("SPEAKERS", opt.label, 1600);
+    if (opt.id === this._stateObj()?.attributes?.source) return;
+    this._selPending = { src: opt.id, t: Date.now() };
+    this._call("select_source", { source: opt.id });
+    this._update();
+  }
+
   /* ---------------- actions ---------------- */
 
   _setMode(mode) {
@@ -933,14 +1124,6 @@ class VintageStereoCard extends HTMLElement {
       }
       case "mode-spotify": this._setMode("spotify"); break;
       case "mode-radio": this._setMode("radio"); break;
-      case "source": {
-        const list = a.source_list || [];
-        if (!list.length) break;
-        const next = list[(list.indexOf(a.source) + 1) % list.length];
-        this._call("select_source", { source: next });
-        this._flashMsg("SPEAKER", next, 1600);
-        break;
-      }
       case "playpause":
         if (radio && (off || st?.state === "idle") && this._config.presets.length) {
           const cur = this._currentRadioPreset();

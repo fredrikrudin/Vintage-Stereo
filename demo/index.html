@@ -39,8 +39,8 @@ const now = () => new Date().toISOString();
 const states = {
   "media_player.spotify": { state: "playing", attributes: {
     ...tracks[0], media_position: 74, media_position_updated_at: now(), volume_level: 0.42,
-    is_volume_muted: false, shuffle: true, repeat: "all", source: "Vardagsrum",
-    source_list: ["Vardagsrum", "Kök", "Sovrum"], supported_features: 0, media_playlist: "80s Hits" } },
+    is_volume_muted: false, shuffle: true, repeat: "all", source: "Living Room Speaker",
+    source_list: ["Living Room Speaker", "Kök", "Sovrum", "Kontor"], supported_features: 0, media_playlist: "80s Hits" } },
   "media_player.kok": { state: "idle", attributes: { volume_level: 0.3, is_volume_muted: false, supported_features: 128 | 256 } },
 };
 const listeners = new Set();
@@ -83,6 +83,7 @@ const config = {
   type: "custom:vintage-stereo-card",
   entity: "media_player.spotify",
   radio_entity: "media_player.kok",
+  speaker_labels: { "Living Room Speaker": "Vardagsrum" },
   presets: [
     { name: "P1 Musik", frequency: 90.2, url: "https://http-live.sr.se/p1-mp3-192" },
     { name: "P2 Musik", frequency: 96.2, url: "https://http-live.sr.se/p2musik-mp3-192" },
