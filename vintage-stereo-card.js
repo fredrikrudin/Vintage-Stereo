@@ -488,6 +488,8 @@ class VintageStereoCard extends HTMLElement {
     const labels = {
       entity: "Spotify media player",
       radio_entity: "Radio player (speaker that plays the streams)",
+      sonos_entity: "Sonos rooms (adds a SONOS input)",
+      sonos_label: "Name of the Sonos input",
       theme: "Finish",
       brand: "Brand text",
       model: "Model text",
@@ -504,6 +506,7 @@ class VintageStereoCard extends HTMLElement {
       schema: [
         { name: "entity", required: true, selector: { entity: { domain: "media_player" } } },
         { name: "radio_entity", selector: { entity: { domain: "media_player" } } },
+        { name: "sonos_entity", selector: { entity: { domain: "media_player", integration: "sonos", multiple: true } } },
         {
           name: "theme",
           selector: {
@@ -525,6 +528,7 @@ class VintageStereoCard extends HTMLElement {
         { type: "grid", name: "", schema: [
           { name: "spotify_label", selector: { text: {} } },
           { name: "tuner_label", selector: { text: {} } },
+          { name: "sonos_label", selector: { text: {} } },
           { name: "input_title", selector: { text: {} } },
           { name: "speakers_title", selector: { text: {} } },
         ] },
@@ -584,12 +588,17 @@ class VintageStereoCard extends HTMLElement {
       ...config,
       presets: norm(config.presets, "radio"),
       spotify_presets: norm(config.spotify_presets, "spotify"),
+      sonos_presets: (Array.isArray(config.sonos_presets) ? config.sonos_presets : []).slice(0, 10)
+        .map((p, i) => ({ ...(typeof p === "string" ? { source: p } : p), _i: i })),
+      sonos: [config.sonos_entity, ...(Array.isArray(config.sonos_entities) ? config.sonos_entities : [])]
+        .flat().filter((e, i, arr) => typeof e === "string" && e && arr.indexOf(e) === i),
     };
     try {
       const saved = localStorage.getItem(this._storeKey("mode"));
-      if (saved === "radio" || saved === "spotify") this._mode = saved;
+      if (saved === "radio" || saved === "spotify" || saved === "sonos") this._mode = saved;
     } catch (e) { /* storage unavailable */ }
     if (this._mode === "radio" && !this._config.presets.length) this._mode = "spotify";
+    if (this._mode === "sonos" && !this._config.sonos.length) this._mode = "spotify";
     this._built = false;
     if (this.isConnected) this._build();
   }
@@ -618,7 +627,15 @@ class VintageStereoCard extends HTMLElement {
 
   _storeKey(k) { return `vintage-stereo:${this._config?.entity}:${k}`; }
 
+  _sonosRoom() {
+    const list = this._config.sonos;
+    let id = null;
+    try { id = localStorage.getItem(this._storeKey("sonos_room")); } catch (e) { /* ignore */ }
+    return list.includes(id) ? id : list[0];
+  }
+
   _activeEntityId() {
+    if (this._mode === "sonos") return this._sonosRoom() || this._config.entity;
     return this._mode === "radio" ? this._config.radio_entity || this._config.entity : this._config.entity;
   }
   _stateObj(id = this._activeEntityId()) { return this._hass?.states?.[id]; }
@@ -635,7 +652,25 @@ class VintageStereoCard extends HTMLElement {
     this._flashT = setTimeout(() => { this._flash = null; this._update(); }, ms + 20);
   }
 
-  _presetList() { return this._mode === "radio" ? this._config.presets : this._config.spotify_presets; }
+  _presetList() {
+    if (this._mode === "radio") return this._config.presets;
+    if (this._mode === "sonos") return this._sonosPresets();
+    return this._config.spotify_presets;
+  }
+
+  /** Sonos presets: configured ones, otherwise the room's Sonos favourites (its source_list). */
+  _sonosPresets() {
+    if (this._config.sonos_presets.length) return this._config.sonos_presets;
+    const list = this._stateObj(this._sonosRoom())?.attributes?.source_list || [];
+    const max = Number(this._config.sonos_max_favorites) || 8;
+    return list.slice(0, Math.min(10, max)).map((src, i) => ({ name: src, source: src, _i: i }));
+  }
+
+  _currentSonosPreset() {
+    const a = this._stateObj(this._sonosRoom())?.attributes || {};
+    return this._sonosPresets().find((p) =>
+      (p.source && p.source === a.source) || (p.media_content_id && p.media_content_id === a.media_content_id));
+  }
 
   _currentRadioPreset() {
     const st = this._stateObj(this._config.radio_entity || this._config.entity);
@@ -696,6 +731,7 @@ class VintageStereoCard extends HTMLElement {
               <div class="ind">
                 <span data-ind="spotify">SPOTIFY</span>
                 <span data-ind="radio">TUNER</span>
+                <span data-ind="sonos">SONOS</span>
                 <span data-ind="stereo" class="alt">STEREO</span>
                 <span data-ind="play">▶ PLAY</span>
                 <span data-ind="pause">❚❚</span>
@@ -813,10 +849,15 @@ class VintageStereoCard extends HTMLElement {
     this._built = true;
   }
 
+  _presetKey() {
+    return `${this._mode}|${this._presetList().map((p) => p.short || p.name || p.source || "").join("\u0000")}`;
+  }
+
   _renderPresets() {
     const list = this._presetList();
     this._el.presetGroup.hidden = !list.length;
-    this._el.presetTitle.textContent = this._mode === "radio" ? "Station preset" : "Playlist memory";
+    this._el.presetTitle.textContent =
+      this._mode === "radio" ? "Station preset" : this._mode === "sonos" ? "Sonos favorites" : "Playlist memory";
     this._el.presets.innerHTML = "";
     list.forEach((p, i) => {
       const b = document.createElement("button");
@@ -828,7 +869,7 @@ class VintageStereoCard extends HTMLElement {
       b.addEventListener("click", () => this._playPreset(i));
       this._el.presets.appendChild(b);
     });
-    this._presetMode = this._mode;
+    this._presetMode = this._presetKey();
   }
 
   _renderScale(kind, band) {
@@ -890,7 +931,7 @@ class VintageStereoCard extends HTMLElement {
     if (!this._built || !this._hass) return;
     const c = this._config;
     const radio = this._mode === "radio";
-    if (this._presetMode !== this._mode) this._renderPresets();
+    if (this._presetMode !== this._presetKey()) this._renderPresets();
 
     const st = this._stateObj();
     const a = st?.attributes || {};
@@ -903,8 +944,9 @@ class VintageStereoCard extends HTMLElement {
     this.shadowRoot.querySelector(".power .led").classList.toggle("on", !off);
 
     // Indicators
-    this._setInd("spotify", !off && !radio);
+    this._setInd("spotify", !off && this._mode === "spotify");
     this._setInd("radio", !off && radio);
+    this._setInd("sonos", !off && this._mode === "sonos");
     this._setInd("stereo", !off && playing);
     this._setInd("play", playing);
     this._setInd("pause", state === "paused");
@@ -923,18 +965,29 @@ class VintageStereoCard extends HTMLElement {
     this._setLed("mute", a.is_volume_muted);
     const inputs = [{ id: "spotify", label: c.spotify_label || "Spotify" }];
     if (c.presets.length) inputs.push({ id: "radio", label: c.tuner_label || "Tuner" });
+    if (c.sonos.length) inputs.push({ id: "sonos", label: c.sonos_label || "Sonos" });
     this._inSel.setOptions(inputs);
     this._inSel.setValue(inputs.findIndex((o) => o.id === this._mode), false);
     const labels = c.speaker_labels || {};
-    const spk = this._speakerList(a).map((src) => ({ id: src, label: labels[src] || src }));
-    this._spkSel.setOptions(spk);
-    const pend = this._selPending;
-    if (pend && (a.source === pend.src || Date.now() - pend.t > 4000)) this._selPending = null;
-    const curSrc = this._selPending ? this._selPending.src : a.source;
-    this._spkSel.setValue(spk.findIndex((o) => o.id === curSrc), off);
+    if (this._mode === "sonos") {
+      // In Sonos mode the SPEAKERS knob picks the Sonos room to control.
+      const rooms = c.sonos.map((id) => ({
+        id, label: labels[id] || this._hass.states[id]?.attributes?.friendly_name || id,
+      }));
+      this._spkSel.setOptions(rooms);
+      this._spkSel.setValue(rooms.findIndex((o) => o.id === this._sonosRoom()), off);
+    } else {
+      const spk = this._speakerList(a).map((src) => ({ id: src, label: labels[src] || src }));
+      this._spkSel.setOptions(spk);
+      const pend = this._selPending;
+      if (pend && (a.source === pend.src || Date.now() - pend.t > 4000)) this._selPending = null;
+      const curSrc = this._selPending ? this._selPending.src : a.source;
+      this._spkSel.setValue(spk.findIndex((o) => o.id === curSrc), off);
+    }
 
     // Preset LEDs
-    const cur = radio ? this._currentRadioPreset() : this._currentSpotifyPreset();
+    const cur = radio ? this._currentRadioPreset()
+      : this._mode === "sonos" ? this._currentSonosPreset() : this._currentSpotifyPreset();
     this._setInd("memory", !!cur && !off);
     [...this._el.presets.children].forEach((b, i) => b.querySelector(".led").classList.toggle("on", !off && cur?._i === i));
 
@@ -975,7 +1028,7 @@ class VintageStereoCard extends HTMLElement {
         needle.style.left = `${Math.min(99.5, Math.max(0.5, pos * 100))}%`;
       }
     } else {
-      l1 = a.media_title || (state === "idle" ? "READY" : "SPOTIFY");
+      l1 = a.media_title || (state === "idle" ? "READY" : this._mode === "sonos" ? "SONOS" : "SPOTIFY");
       l2 = [a.media_artist, a.media_album_name].filter(Boolean).join(" · ") || a.source || "";
       const dur = Number(a.media_duration) || 0;
       let pos = Number(a.media_position) || 0;
@@ -1118,6 +1171,11 @@ class VintageStereoCard extends HTMLElement {
   _selectSpeaker(i) {
     const opt = this._spkSel.options[i];
     if (!opt) return;
+    if (this._mode === "sonos") {
+      try { localStorage.setItem(this._storeKey("sonos_room"), opt.id); } catch (e) { /* ignore */ }
+      this._flashMsg("SONOS ROOM", opt.label, 1600);
+      return;
+    }
     this._flashMsg("SPEAKERS", opt.label, 1600);
     if (opt.id === this._stateObj()?.attributes?.source) return;
     this._selPending = { src: opt.id, t: Date.now() };
@@ -1129,10 +1187,12 @@ class VintageStereoCard extends HTMLElement {
 
   _setMode(mode) {
     if (mode === "radio" && !this._config.presets.length) return;
+    if (mode === "sonos" && !this._config.sonos.length) return;
     this._mode = mode;
     try { localStorage.setItem(this._storeKey("mode"), mode); } catch (e) { /* ignore */ }
     this._scaleMode = null;
-    this._flashMsg(mode === "radio" ? "TUNER" : "SPOTIFY", "", 1000);
+    const names = { radio: "TUNER", sonos: "SONOS", spotify: "SPOTIFY" };
+    this._flashMsg(names[mode] || mode.toUpperCase(), "", 1000);
   }
 
   _playPreset(i) {
@@ -1148,6 +1208,14 @@ class VintageStereoCard extends HTMLElement {
       }, entity);
       const f = p.frequency != null ? `${p.band === "AM" ? p.frequency + " KHZ" : Number(p.frequency).toFixed(1) + " MHZ"}` : "";
       this._flashMsg(`P${i + 1} ${p.name || ""}`.trim(), f || "TUNING...", 1400);
+    } else if (this._mode === "sonos") {
+      const entity = p.entity || this._sonosRoom();
+      if (p.source) this._call("select_source", { source: p.source }, entity);
+      else this._call("play_media", {
+        media_content_id: p.media_content_id || p.url || p.uri,
+        media_content_type: p.media_content_type || "music",
+      }, entity);
+      this._flashMsg(`F${i + 1} ${p.name || p.source || ""}`.trim(), "LOADING...", 1400);
     } else {
       const uri = p.uri || p.media_content_id;
       const type = p.media_content_type || p.type || (uri && uri.split(":")[1]) || "playlist";

@@ -18,6 +18,7 @@ A Home Assistant Lovelace card for **Spotify** and **internet radio**, styled li
 - **Rotary selector knobs.** An INPUT knob switches between Spotify and the tuner, and a SPEAKERS knob picks the Spotify Connect device (`source_list`). Turn a knob by dragging, click it to step to the next position, or click a label to jump straight to it. The mouse wheel and arrow keys also work.
 - **Cassette deck transport.** REW, PLAY, FF, STOP and PAUSE are chunky piano keys like on an 80s tape deck. PLAY and PAUSE stay latched down while active, and pressing PAUSE again releases it. Set `transport_style: buttons` to get the small receiver buttons instead.
 - **Spotify mode.** Play/pause, previous/next, stop, shuffle, repeat and mute. A segmented progress bar shows the position in the track.
+- **Sonos mode.** A third position on the INPUT knob controls one or more Sonos rooms. Your Sonos favorites become preset buttons, and the SPEAKERS knob picks which room to control. Transport, volume, shuffle and repeat work as in Spotify mode.
 - **Tuner mode.** Up to 10 station presets. A tuning needle slides across the FM or AM scale, and the ⏮ ⏭ buttons step between stations.
 - **Playlist memory.** Optional preset buttons that start Spotify playlists, albums or artists.
 - **Volume knob.** Turn it by dragging in a circle, with the mouse wheel, or with the arrow keys.
@@ -42,6 +43,9 @@ A Home Assistant Lovelace card for **Spotify** and **internet radio**, styled li
 type: custom:vintage-stereo-card
 entity: media_player.spotify_fredrik      # Spotify integration
 radio_entity: media_player.kok            # speaker that plays the radio streams
+sonos_entity:                             # optional: adds a SONOS input
+  - media_player.vardagsrum
+  - media_player.kok_sonos
 theme: technics                           # technics | onkyo | silver | champagne
 transport_style: cassette                 # cassette | buttons
 brand: Vintage
@@ -68,6 +72,10 @@ presets:                                  # TUNER buttons (max 10)
   - name: Radio Browser station
     media_content_id: media-source://radio_browser/xxxxxxxx
     media_content_type: audio/mpeg
+sonos_presets:                            # optional, otherwise the Sonos favorites are used
+  - 80-tal                                # a Sonos favorite name (select_source)
+  - name: P3
+    media_content_id: https://http-live.sr.se/p3-mp3-192
 spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify mode
   - name: 80s Hits
     uri: spotify:playlist:37i9dQZF1DXb57FjYWz00c
@@ -79,12 +87,15 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 |---|---|---|
 | `entity` | **required** | The Spotify `media_player`. Any media player works. |
 | `radio_entity` | `entity` | The player used for radio streams. Spotify Connect devices usually **cannot** play streams, so use a Cast, Sonos, VLC or similar player. |
+| `sonos_entity` | – | One Sonos `media_player` or a list of them. Adds a SONOS position to the INPUT knob, and the SPEAKERS knob then picks the room. |
+| `sonos_presets` | Sonos favorites | Preset buttons in Sonos mode. Each one is a favorite name, or `name` + `media_content_id` (+ `media_content_type`). |
+| `sonos_max_favorites` | `8` | The number of favorites shown as buttons when `sonos_presets` is not set (max 10). |
 | `theme` | `technics` | The finish: `technics`, `onkyo`, `silver` or `champagne`. |
 | `transport_style` | `cassette` | `cassette` gives tape-deck piano keys and `buttons` gives the small receiver buttons. |
 | `brand` / `model` | `Vintage` / `VS-880` | The text on the front panel. |
-| `spotify_label` / `tuner_label` | `Spotify` / `Tuner` | The names of the positions on the INPUT knob. |
+| `spotify_label` / `tuner_label` / `sonos_label` | `Spotify` / `Tuner` / `Sonos` | The names of the positions on the INPUT knob. |
 | `input_title` / `speakers_title` | `Input` / `Speakers` | The titles under the selector knobs. |
-| `speaker_labels` | – | Renames speakers on the SPEAKERS knob, written as `original name: new name`. |
+| `speaker_labels` | – | Renames speakers on the SPEAKERS knob, written as `original name: new name`. For Sonos rooms, use the entity id as the key. |
 | `speakers` | all | Shows only these speakers (original names), in this order. |
 | `show_spectrum` | `true` | Shows the spectrum analyser. |
 | `show_clock` | `true` | Shows a clock in standby. |
@@ -103,7 +114,7 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 Open `demo/index.html` in a browser to try the card against a simulated Home Assistant.
 
 ## Disclaimer
-This is a hobby project. It is not affiliated with, endorsed by or sponsored by Spotify, Panasonic/Technics or Onkyo. The design is only inspired by hi-fi equipment from the late 1980s.
+This is a hobby project. It is not affiliated with, endorsed by or sponsored by Spotify, Sonos, Panasonic/Technics or Onkyo. The design is only inspired by hi-fi equipment from the late 1980s.
 
 ## License
 [CC BY-NC 4.0](LICENSE) – free to use and modify for non-commercial purposes, with attribution.

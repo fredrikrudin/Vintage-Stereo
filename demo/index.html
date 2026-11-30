@@ -41,6 +41,11 @@ const states = {
     ...tracks[0], media_position: 74, media_position_updated_at: now(), volume_level: 0.42,
     is_volume_muted: false, shuffle: true, repeat: "all", source: "Living Room Speaker",
     source_list: ["Living Room Speaker", "Kök", "Sovrum", "Kontor"], supported_features: 0, media_playlist: "80s Hits" } },
+  "media_player.sonos_vardagsrum": { state: "paused", attributes: { friendly_name: "Vardagsrum", media_title: "Sweet Dreams", media_artist: "Eurythmics",
+    media_duration: 216, media_position: 40, media_position_updated_at: now(), volume_level: 0.25, is_volume_muted: false,
+    shuffle: false, repeat: "off", source: "80-tal", source_list: ["80-tal", "P3", "Jazz Classics", "Line-in", "TV"], supported_features: 0 } },
+  "media_player.sonos_kok": { state: "idle", attributes: { friendly_name: "Kök", volume_level: 0.2, is_volume_muted: false,
+    source_list: ["Morgonradio", "P1", "Podcasts"], supported_features: 0 } },
   "media_player.kok": { state: "idle", attributes: { volume_level: 0.3, is_volume_muted: false, supported_features: 128 | 256 } },
 };
 const listeners = new Set();
@@ -68,7 +73,10 @@ let hass = {
       case "volume_mute": setState(id, {}, { is_volume_muted: data.is_volume_muted }); break;
       case "shuffle_set": setState(id, {}, { shuffle: data.shuffle }); break;
       case "repeat_set": setState(id, {}, { repeat: data.repeat }); break;
-      case "select_source": setState(id, {}, { source: data.source }); break;
+      case "select_source":
+        setState(id, id.includes("sonos") ? { state: "playing" } : {}, id.includes("sonos")
+          ? { source: data.source, media_title: data.source, media_artist: "Sonos favorite", media_position: 0, media_position_updated_at: now(), media_duration: 0 }
+          : { source: data.source }); break;
       case "turn_on": setState(id, { state: "idle" }); break;
       case "turn_off": setState(id, { state: "off" }); break;
       case "play_media":
@@ -84,6 +92,7 @@ const config = {
   entity: "media_player.spotify",
   radio_entity: "media_player.kok",
   speaker_labels: { "Living Room Speaker": "Vardagsrum" },
+  sonos_entity: ["media_player.sonos_vardagsrum", "media_player.sonos_kok"],
   presets: [
     { name: "P1 Musik", frequency: 90.2, url: "https://http-live.sr.se/p1-mp3-192" },
     { name: "P2 Musik", frequency: 96.2, url: "https://http-live.sr.se/p2musik-mp3-192" },

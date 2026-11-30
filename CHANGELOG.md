@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- **Sonos input.** `sonos_entity` (one room or a list) adds a SONOS position to the INPUT knob. In Sonos mode the preset buttons show the Sonos favorites (or `sonos_presets`), and the SPEAKERS knob picks the room to control.
+- New options: `sonos_label`, `sonos_presets`, `sonos_max_favorites`.
+
 ## v1.1.0 – 2026-11-30
 
 ### New
