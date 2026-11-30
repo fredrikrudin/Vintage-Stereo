@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vintage Stereo Card – demo</title>
+<style>
+  body { margin:0; padding:24px; background:#1a1b1e; color:#ccc; font-family:system-ui, sans-serif; }
+  h1 { font-size:16px; font-weight:600; margin:0 0 4px; }
+  p { font-size:13px; margin:0 0 18px; color:#999; }
+  .grid { display:grid; gap:24px; max-width:900px; margin:0 auto; }
+  .row { display:flex; gap:8px; flex-wrap:wrap; margin-bottom:8px; }
+  .row button { background:#2a2b30; color:#ddd; border:1px solid #444; border-radius:6px; padding:4px 10px; cursor:pointer; font-size:12px; }
+  .row button.on { border-color:#7cecff; color:#7cecff; }
+  ha-card { display:block; }
+</style>
+</head>
+<body>
+<div class="grid">
+  <div>
+    <h1>Vintage Stereo Card</h1>
+    <p>Simulated Home Assistant – everything is clickable. Turn the volume knob by dragging, with the mouse wheel or the arrow keys.</p>
+    <div class="row" id="themes"></div>
+  </div>
+  <div id="host"></div>
+  <div id="host-narrow" style="max-width:400px"></div>
+</div>
+
+<script src="../vintage-stereo-card.js"></script>
+<script>
+/* ---- tiny fake Home Assistant ---- */
+const tracks = [
+  { media_title: "Don't You (Forget About Me)", media_artist: "Simple Minds", media_album_name: "Breakfast Club OST", media_duration: 263 },
+  { media_title: "Take On Me", media_artist: "a-ha", media_album_name: "Hunting High and Low", media_duration: 225 },
+  { media_title: "The Final Countdown", media_artist: "Europe", media_album_name: "The Final Countdown", media_duration: 310 },
+];
+let ti = 0;
+const now = () => new Date().toISOString();
+const states = {
+  "media_player.spotify": { state: "playing", attributes: {
+    ...tracks[0], media_position: 74, media_position_updated_at: now(), volume_level: 0.42,
+    is_volume_muted: false, shuffle: true, repeat: "all", source: "Vardagsrum",
+    source_list: ["Vardagsrum", "Kök", "Sovrum"], supported_features: 0, media_playlist: "80s Hits" } },
+  "media_player.kok": { state: "idle", attributes: { volume_level: 0.3, is_volume_muted: false, supported_features: 128 | 256 } },
+};
+const listeners = new Set();
+function setState(id, patch, attrs) {
+  const s = states[id];
+  states[id] = { ...s, ...patch, attributes: { ...s.attributes, ...(attrs || {}) } };
+  hass = { ...hass, states: { ...states } };
+  listeners.forEach((c) => (c.hass = hass));
+}
+let hass = {
+  states: { ...states },
+  callService(domain, svc, data) {
+    const id = data.entity_id, s = states[id], a = s.attributes;
+    const pos = () => s.state === "playing" ? (a.media_position || 0) + (Date.now() - Date.parse(a.media_position_updated_at || now())) / 1000 : a.media_position;
+    console.log("callService", domain, svc, data);
+    switch (svc) {
+      case "media_play_pause": setState(id, { state: s.state === "playing" ? "paused" : "playing" }, { media_position: pos(), media_position_updated_at: now() }); break;
+      case "media_play": setState(id, { state: "playing" }, { media_position_updated_at: now() }); break;
+      case "media_pause": setState(id, { state: "paused" }, { media_position: pos(), media_position_updated_at: now() }); break;
+      case "media_stop": setState(id, { state: "idle" }, { media_position: 0 }); break;
+      case "media_next_track": case "media_previous_track":
+        ti = (ti + (svc === "media_next_track" ? 1 : tracks.length - 1)) % tracks.length;
+        setState(id, { state: "playing" }, { ...tracks[ti], media_position: 0, media_position_updated_at: now() }); break;
+      case "volume_set": setState(id, {}, { volume_level: data.volume_level }); break;
+      case "volume_mute": setState(id, {}, { is_volume_muted: data.is_volume_muted }); break;
+      case "shuffle_set": setState(id, {}, { shuffle: data.shuffle }); break;
+      case "repeat_set": setState(id, {}, { repeat: data.repeat }); break;
+      case "select_source": setState(id, {}, { source: data.source }); break;
+      case "turn_on": setState(id, { state: "idle" }); break;
+      case "turn_off": setState(id, { state: "off" }); break;
+      case "play_media":
+        if (id === "media_player.kok") setTimeout(() => setState(id, { state: "playing" }, { media_content_id: data.media_content_id, media_title: "", media_artist: "" }), 600);
+        else setState(id, { state: "playing" }, { ...tracks[(ti = (ti + 1) % tracks.length)], media_position: 0, media_position_updated_at: now(), media_playlist: data.media_content_id });
+        break;
+    }
+  },
+};
+
+const config = {
+  type: "custom:vintage-stereo-card",
+  entity: "media_player.spotify",
+  radio_entity: "media_player.kok",
+  presets: [
+    { name: "P1 Musik", frequency: 90.2, url: "https://http-live.sr.se/p1-mp3-192" },
+    { name: "P2 Musik", frequency: 96.2, url: "https://http-live.sr.se/p2musik-mp3-192" },
+    { name: "P3", frequency: 99.3, url: "https://http-live.sr.se/p3-mp3-192" },
+    { name: "P4 Stockholm", frequency: 103.3, url: "https://http-live.sr.se/p4stockholm-mp3-192" },
+    { name: "Rix FM", frequency: 106.7, url: "https://example.invalid/rix" },
+    { name: "Mix Megapol", frequency: 104.3, url: "https://example.invalid/mix" },
+  ],
+  spotify_presets: [
+    { name: "80s Hits", uri: "spotify:playlist:37i9dQZF1DXb57FjYWz00c" },
+    { name: "Synthpop", uri: "spotify:playlist:37i9dQZF1DX7Wh5ATnGZ7h" },
+    { name: "Discover", uri: "spotify:playlist:37i9dQZEVXcDiscover" },
+  ],
+};
+
+const themes = ["technics", "onkyo", "silver", "champagne"];
+let theme = new URLSearchParams(location.search).get("theme") || "technics";
+const cards = [];
+function mount() {
+  ["host", "host-narrow"].forEach((h, i) => {
+    const el = document.getElementById(h);
+    el.innerHTML = "";
+    const c = document.createElement("vintage-stereo-card");
+    c.setConfig({ ...config, theme });
+    el.appendChild(c);
+    c.hass = hass;
+    listeners.add(c);
+    cards[i] = c;
+  });
+}
+const tb = document.getElementById("themes");
+themes.forEach((t) => {
+  const b = document.createElement("button");
+  b.textContent = t;
+  b.onclick = () => { theme = t; listeners.clear(); mount(); [...tb.children].forEach((x) => x.classList.toggle("on", x.textContent === t)); };
+  if (t === theme) b.classList.add("on");
+  tb.appendChild(b);
+});
+mount();
+</script>
+</body>
+</html>

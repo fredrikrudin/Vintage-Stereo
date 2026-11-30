@@ -1,0 +1,89 @@
+# Vintage Stereo Card
+
+A Home Assistant Lovelace card for **Spotify** and **internet radio**, styled like a late-80s hi-fi receiver. It has a glowing VFD display, a machined volume knob, an input selector and preset buttons with LEDs.
+
+![Black finish, Spotify](images/technics.png)
+
+| Tuner (radio) | Black & gold, amber display |
+|---|---|
+| ![Tuner](images/radio.png) | ![Amber](images/onkyo.png) |
+| **Silver** | **Champagne** |
+| ![Silver](images/silver.png) | ![Champagne](images/champagne.png) |
+
+## Features
+
+- **VFD display.** A seven-segment readout shows track time, the FM/AM frequency, or a clock in standby. Title and artist scroll across a dot-matrix line, and status indicators (TUNER, STEREO, RANDOM, REPEAT, MUTING, MEMORY) light up when active.
+- **Spotify mode.** Play/pause, previous/next, stop, shuffle, repeat and mute. A segmented progress bar shows the position in the track, and the SPEAKER button cycles through Spotify Connect devices (`source_list`).
+- **Tuner mode.** Up to 10 station presets. A tuning needle slides across the FM or AM scale, and the ⏮ ⏭ buttons step between stations.
+- **Playlist memory.** Optional preset buttons that start Spotify playlists, albums or artists.
+- **Volume knob.** Turn it by dragging in a circle, with the mouse wheel, or with the arrow keys.
+- **Spectrum analyser.** A decorative analyser with peak hold that moves while music is playing.
+- **Four finishes:** `technics` (black with a blue display), `onkyo` (black and gold with an amber display), `silver` and `champagne`.
+- **Responsive layout.** The card works in both wide and narrow columns and has a basic visual editor.
+- **No dependencies.** It is a single JavaScript file.
+
+## Installation
+
+### HACS (custom repository)
+1. In HACS, open the menu (⋮), choose **Custom repositories** and add `https://github.com/fredrikrudin/Vintage-Stereo` with the type **Dashboard**.
+2. Install **Vintage Stereo Card**, then reload the browser.
+
+### Manual
+1. Copy `vintage-stereo-card.js` to `/config/www/`.
+2. Go to **Settings → Dashboards → ⋮ → Resources** and add `/local/vintage-stereo-card.js` with the type **JavaScript module**.
+
+## Configuration
+
+```yaml
+type: custom:vintage-stereo-card
+entity: media_player.spotify_fredrik      # Spotify integration
+radio_entity: media_player.kok            # speaker that plays the radio streams
+theme: technics                           # technics | onkyo | silver | champagne
+brand: Vintage
+model: VS-880
+presets:                                  # TUNER buttons (max 10)
+  - name: P1
+    frequency: 90.2                       # optional, positions the needle
+    url: https://http-live.sr.se/p1-mp3-192
+  - name: P3
+    frequency: 99.3
+    url: https://http-live.sr.se/p3-mp3-192
+  - name: P4 Stockholm
+    short: P4 STHLM                       # optional, shorter text under the button
+    frequency: 103.3
+    url: https://http-live.sr.se/p4stockholm-mp3-192
+  - name: Radio Browser station
+    media_content_id: media-source://radio_browser/xxxxxxxx
+    media_content_type: audio/mpeg
+spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify mode
+  - name: 80s Hits
+    uri: spotify:playlist:37i9dQZF1DXb57FjYWz00c
+  - name: My album
+    uri: spotify:album:<album-id>
+```
+
+| Option | Default | Description |
+|---|---|---|
+| `entity` | **required** | The Spotify `media_player`. Any media player works. |
+| `radio_entity` | `entity` | The player used for radio streams. Spotify Connect devices usually **cannot** play streams, so use a Cast, Sonos, VLC or similar player. |
+| `theme` | `technics` | The finish: `technics`, `onkyo`, `silver` or `champagne`. |
+| `brand` / `model` | `Vintage` / `VS-880` | The text on the front panel. |
+| `show_spectrum` | `true` | Shows the spectrum analyser. |
+| `show_clock` | `true` | Shows a clock in standby. |
+| `presets` | – | Radio stations: `name`, `url` (or `media_content_id`), `media_content_type` (default `music`), `frequency`, `band` (`FM`/`AM`/`DAB`), `short`, `info`, `entity` (overrides `radio_entity`). |
+| `spotify_presets` | – | Spotify URIs: `name`, `uri`, and `media_content_type` (worked out from the URI if left out), `short`, `entity`. |
+
+### Notes
+- The TUNER button only appears when at least one radio preset is configured.
+- The card remembers the selected mode and the last radio station in the browser.
+- The POWER button uses `turn_on`/`turn_off` when the player supports it. Otherwise it toggles play and pause.
+- The spectrum analyser is decorative. Home Assistant does not expose real audio levels.
+
+## Demo
+Open `demo/index.html` in a browser to try the card against a simulated Home Assistant.
+
+## Disclaimer
+This is a hobby project. It is not affiliated with, endorsed by or sponsored by Spotify, Panasonic/Technics or Onkyo. The design is only inspired by hi-fi equipment from the late 1980s.
+
+## License
+[CC BY-NC 4.0](LICENSE) – free to use and modify for non-commercial purposes, with attribution.

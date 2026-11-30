@@ -1,0 +1,990 @@
+/*!
+ * Vintage Stereo Card for Home Assistant
+ * A late-80s hi-fi receiver style Lovelace card for Spotify and internet radio.
+ * https://github.com/fredrikrudin/Vintage-Stereo
+ * License: CC BY-NC 4.0
+ */
+
+const VS_VERSION = "1.0.0";
+
+/* ------------------------------------------------------------------ */
+/*  Seven-segment renderer                                             */
+/* ------------------------------------------------------------------ */
+
+const SEG_MAP = {
+  "0": "abcdef", "1": "bc", "2": "abged", "3": "abgcd", "4": "fgbc",
+  "5": "afgcd", "6": "afgedc", "7": "abc", "8": "abcdefg", "9": "abcdfg",
+  "-": "g", " ": "", "_": "d",
+  A: "abcefg", b: "cdefg", C: "adef", c: "deg", d: "bcdeg", E: "adefg",
+  F: "aefg", H: "bcefg", h: "cefg", L: "def", n: "ceg", o: "cdeg",
+  P: "abefg", r: "eg", S: "afgcd", t: "defg", U: "bcdef", u: "cde", y: "bcdfg",
+};
+
+function hSeg(x1, x2, cy) {
+  return `${x1},${cy} ${x1 + 1.6},${cy - 1.6} ${x2 - 1.6},${cy - 1.6} ${x2},${cy} ${x2 - 1.6},${cy + 1.6} ${x1 + 1.6},${cy + 1.6}`;
+}
+function vSeg(cx, y1, y2) {
+  return `${cx},${y1} ${cx + 1.6},${y1 + 1.6} ${cx + 1.6},${y2 - 1.6} ${cx},${y2} ${cx - 1.6},${y2 - 1.6} ${cx - 1.6},${y1 + 1.6}`;
+}
+const SEG_POLY = {
+  a: hSeg(3.5, 16.5, 2), g: hSeg(3.5, 16.5, 18), d: hSeg(3.5, 16.5, 34),
+  f: vSeg(2, 3.5, 16.5), b: vSeg(18, 3.5, 16.5),
+  e: vSeg(2, 19.5, 32.5), c: vSeg(18, 19.5, 32.5),
+};
+
+/** Render a string such as "99.30", "12:45" or "P3" as an SVG seven-segment display. */
+function segmentSVG(text, digits) {
+  const cells = [];
+  for (const ch of String(text)) {
+    if (ch === "." && cells.length && cells[cells.length - 1].type === "d") {
+      cells[cells.length - 1].dp = true;
+    } else if (ch === ":") {
+      cells.push({ type: "colon" });
+    } else {
+      cells.push({ type: "d", ch, dp: false });
+    }
+  }
+  // Left-pad with blank digits to a fixed width so the display does not jump.
+  const digitCount = cells.filter((c) => c.type === "d").length;
+  if (digits && digitCount < digits) {
+    for (let i = 0; i < digits - digitCount; i++) cells.unshift({ type: "d", ch: " ", dp: false });
+  }
+  let x = 0;
+  let out = "";
+  for (const c of cells) {
+    if (c.type === "colon") {
+      out += `<g transform="translate(${x},0)"><circle cx="3" cy="11" r="1.7" class="on"/><circle cx="3" cy="25" r="1.7" class="on"/></g>`;
+      x += 7;
+      continue;
+    }
+    const lit = SEG_MAP[c.ch] ?? SEG_MAP[c.ch.toUpperCase()] ?? SEG_MAP[c.ch.toLowerCase()] ?? "";
+    let g = "";
+    for (const s of "abcdefg") {
+      g += `<polygon points="${SEG_POLY[s]}" class="${lit.includes(s) ? "on" : "off"}"/>`;
+    }
+    g += `<circle cx="21.5" cy="34" r="1.6" class="${c.dp ? "on" : "off"}"/>`;
+    out += `<g transform="translate(${x},0)">${g}</g>`;
+    x += 25;
+  }
+  return `<svg viewBox="-2 0 ${x + 2} 36" preserveAspectRatio="xMinYMid meet"><g transform="skewX(-7) translate(4,0)">${out}</g></svg>`;
+}
+
+/* ------------------------------------------------------------------ */
+/*  Styles                                                             */
+/* ------------------------------------------------------------------ */
+
+const STYLE = `
+:host { display:block; }
+* { box-sizing:border-box; }
+
+.theme-technics {
+  --face1:#2c2c30; --face2:#121214; --label:#c9ccd1; --label-dim:#80858c;
+  --vfd:#7cecff; --vfd2:#ffb04a; --glass:#03090c; --led:#ff3a2a;
+  --btn1:#3b3b40; --btn2:#18181b; --btn-text:#d4d7db; --trim:#5b5e63;
+  --knob1:#e9eaec; --knob2:#8d9096; --knob3:#c5c7cb; --knob-ring:#0b0b0c;
+}
+.theme-onkyo {
+  --face1:#1f1c19; --face2:#0c0b0a; --label:#d8bd84; --label-dim:#8c7955;
+  --vfd:#ffaa33; --vfd2:#ff5f3a; --glass:#0d0602; --led:#ff7b22;
+  --btn1:#2f2b27; --btn2:#151311; --btn-text:#dcc28c; --trim:#6a5a3c;
+  --knob1:#3d3935; --knob2:#141210; --knob3:#2a2724; --knob-ring:#000;
+}
+.theme-silver {
+  --face1:#e3e4e6; --face2:#a7a9ad; --label:#1b1c1e; --label-dim:#55585d;
+  --vfd:#6ff2d4; --vfd2:#ffb04a; --glass:#020d0a; --led:#ff3a2a;
+  --btn1:#f0f0f2; --btn2:#b9bbbf; --btn-text:#1e1f22; --trim:#7d8086;
+  --knob1:#ffffff; --knob2:#9a9da2; --knob3:#d6d7da; --knob-ring:#5a5c60;
+}
+.theme-champagne {
+  --face1:#e0d2ae; --face2:#ae9a6c; --label:#2b2316; --label-dim:#5e5136;
+  --vfd:#8ef3ff; --vfd2:#ffb04a; --glass:#030b0e; --led:#ff3a2a;
+  --btn1:#eadfc3; --btn2:#b9a67a; --btn-text:#2b2316; --trim:#857452;
+  --knob1:#f7efd9; --knob2:#a8956a; --knob3:#d9cba7; --knob-ring:#6e5f3f;
+}
+
+ha-card { display:block;
+  overflow:hidden; border-radius:var(--ha-card-border-radius, 12px);
+  background:#000; padding:0;
+}
+.unit {
+  container-type:inline-size;
+  position:relative; padding:14px 16px 12px;
+  color:var(--label);
+  font-family:"Helvetica Neue", Helvetica, Arial, sans-serif;
+  background:
+    repeating-linear-gradient(0deg, rgba(255,255,255,.035) 0 1px, rgba(0,0,0,.035) 1px 2px),
+    linear-gradient(180deg, var(--face1), var(--face2));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.18), inset 0 -2px 0 rgba(0,0,0,.4);
+}
+.unit::before, .unit::after { /* rack-style end cheeks */
+  content:""; position:absolute; top:0; bottom:0; width:6px;
+  background:linear-gradient(90deg, rgba(0,0,0,.45), rgba(255,255,255,.08), rgba(0,0,0,.45));
+}
+.unit::before { left:0; } .unit::after { right:0; }
+
+/* --- header strip ------------------------------------------------ */
+.head { display:flex; align-items:baseline; justify-content:space-between; gap:12px;
+  padding:0 4px 8px; border-bottom:1px solid color-mix(in srgb, var(--label) 18%, transparent); }
+.brand { font-weight:800; letter-spacing:.32em; font-size:15px; text-transform:uppercase; }
+.model { font-size:10px; letter-spacing:.18em; color:var(--label-dim); text-transform:uppercase; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.model b { color:var(--label); font-weight:700; margin-left:8px; letter-spacing:.12em; }
+
+/* --- main row ---------------------------------------------------- */
+.main { display:grid; grid-template-columns:auto 1fr auto; gap:14px; align-items:center; padding:12px 4px 10px; }
+
+.power-col { display:flex; flex-direction:column; align-items:center; gap:10px; }
+.phones { width:20px; height:20px; border-radius:50%;
+  background:radial-gradient(circle, #000 0 30%, #777 32% 46%, #222 50% 100%);
+  box-shadow: inset 0 1px 2px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.15); }
+.tiny { font-size:8px; letter-spacing:.16em; color:var(--label-dim); text-transform:uppercase; text-align:center; line-height:1.3; }
+
+/* --- VFD --------------------------------------------------------- */
+.vfd {
+  position:relative; min-width:0; border-radius:4px; padding:8px 12px 8px;
+  background:radial-gradient(120% 140% at 50% 0%, color-mix(in srgb, var(--vfd) 9%, var(--glass)), var(--glass) 70%);
+  box-shadow: inset 0 2px 6px rgba(0,0,0,.9), inset 0 0 0 1px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.12);
+  color:var(--vfd); overflow:hidden; user-select:none;
+}
+.vfd::after { /* mesh grid + glass glare */
+  content:""; position:absolute; inset:0; pointer-events:none;
+  background:
+    linear-gradient(165deg, rgba(255,255,255,.08) 0%, rgba(255,255,255,0) 38%),
+    repeating-linear-gradient(0deg, rgba(0,0,0,.28) 0 1px, transparent 1px 3px),
+    repeating-linear-gradient(90deg, rgba(0,0,0,.28) 0 1px, transparent 1px 3px);
+}
+.glow { text-shadow:0 0 3px currentColor, 0 0 10px color-mix(in srgb, currentColor 60%, transparent); }
+.ghost { opacity:.13; text-shadow:none; }
+.unit.standby .vfd .dim-standby { opacity:.13; text-shadow:none; }
+
+.ind { display:flex; flex-wrap:wrap; gap:4px 10px; font-size:9px; font-weight:700; letter-spacing:.12em; }
+.ind span { transition:opacity .2s; }
+.ind .alt { color:var(--vfd2); }
+
+.mid { display:grid; grid-template-columns:auto 1fr; gap:12px; align-items:center; margin:6px 0 4px; }
+.seg { height:36px; display:flex; align-items:flex-end; gap:4px; }
+.seg svg { height:100%; width:auto; overflow:visible; }
+.seg .on { fill:currentColor; filter:drop-shadow(0 0 2px currentColor); }
+.seg .off { fill:currentColor; opacity:.09; }
+.unitlbl { font-size:9px; font-weight:700; letter-spacing:.1em; padding-bottom:2px; }
+.seg.small { height:20px; }
+
+.texts { min-width:0; }
+.line { white-space:nowrap; overflow:hidden; font-family:"Courier New", Courier, monospace; font-weight:700; text-transform:uppercase; letter-spacing:.14em; }
+.line1 { font-size:17px; line-height:1.25; }
+.line2 { font-size:11px; line-height:1.3; opacity:.85; }
+.line > span { display:inline-block; }
+.line.scroll > span { padding-left:100%; animation:vs-marquee var(--dur, 12s) linear infinite; }
+@keyframes vs-marquee { from { transform:translateX(0); } to { transform:translateX(-100%); } }
+
+.lower { display:grid; grid-template-columns:auto 1fr; gap:12px; align-items:end; margin-top:4px; }
+.spectrum { display:flex; gap:2px; height:30px; align-items:flex-end; }
+.bar { position:relative; width:5px; height:100%;
+  background:repeating-linear-gradient(0deg, currentColor 0 2px, transparent 2px 3px); opacity:1; }
+.bar::before { content:""; position:absolute; inset:0;
+  background:repeating-linear-gradient(0deg, var(--glass) 0 2px, transparent 2px 3px); opacity:.87; }
+.bar .lit { position:absolute; left:0; right:0; bottom:0; height:0%;
+  background:repeating-linear-gradient(0deg, currentColor 0 2px, transparent 2px 3px);
+  filter:drop-shadow(0 0 2px currentColor); }
+.bar .peak { position:absolute; left:0; right:0; height:2px; bottom:0; background:var(--vfd2); box-shadow:0 0 4px var(--vfd2); }
+.bar.hi .lit { background:repeating-linear-gradient(0deg, currentColor 0 2px, transparent 2px 3px); }
+
+.scale { position:relative; height:30px; min-width:0; }
+.scale .ticks { position:absolute; left:0; right:0; bottom:9px; height:8px;
+  background:repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px calc(100% / 41));
+  opacity:.55; }
+.scale .ticks.major { height:12px; background:repeating-linear-gradient(90deg, currentColor 0 1px, transparent 1px calc(100% / 5.125)); opacity:.8; }
+.scale .nums { position:absolute; left:0; right:0; bottom:0; height:9px; font-size:8px; font-weight:700; }
+.scale .nums span { position:absolute; transform:translateX(-50%); }
+.scale .needle { position:absolute; top:0; bottom:8px; width:2px; margin-left:-1px; background:var(--vfd2);
+  box-shadow:0 0 6px var(--vfd2); transition:left .9s cubic-bezier(.3,.9,.3,1); }
+.scale .band { position:absolute; top:0; left:0; font-size:8px; font-weight:700; letter-spacing:.1em; }
+.progress { display:flex; gap:2px; height:6px; margin-bottom:4px; }
+.progress i { flex:1; background:currentColor; opacity:.12; }
+.progress i.on { opacity:1; box-shadow:0 0 4px currentColor; }
+.times { display:flex; justify-content:space-between; font-size:9px; font-weight:700; letter-spacing:.1em; margin-bottom:2px; }
+.scalewrap { min-width:0; }
+
+/* --- knob -------------------------------------------------------- */
+.knob-col { display:flex; flex-direction:column; align-items:center; gap:4px; }
+.knob-wrap { position:relative; width:118px; height:118px; touch-action:none; cursor:grab; outline:none; }
+.knob-wrap:focus-visible { filter:drop-shadow(0 0 4px var(--vfd)); }
+.knob-ticks { position:absolute; inset:0; border-radius:50%;
+  background:repeating-conic-gradient(from -150deg, var(--label) 0 1.2deg, transparent 1.2deg 15deg);
+  -webkit-mask:radial-gradient(circle, transparent 0 53px, #000 54px 58px, transparent 59px);
+          mask:radial-gradient(circle, transparent 0 53px, #000 54px 58px, transparent 59px);
+  opacity:.6; }
+.knob-ticks::after { content:""; position:absolute; inset:0; border-radius:50%;
+  background:conic-gradient(from 150deg, var(--face2) 0 60deg, transparent 60deg); }
+.knob-skirt { position:absolute; inset:11px; border-radius:50%;
+  background:var(--knob-ring);
+  box-shadow:0 6px 10px rgba(0,0,0,.55), 0 2px 3px rgba(0,0,0,.6), inset 0 1px 0 rgba(255,255,255,.2); }
+.knob { position:absolute; inset:15px; border-radius:50%;
+  background:
+    radial-gradient(circle at 50% 50%, transparent 0 60%, rgba(0,0,0,.25) 61%, transparent 63%),
+    conic-gradient(from 0deg, var(--knob1), var(--knob2) 12%, var(--knob3) 25%, var(--knob1) 38%, var(--knob2) 50%, var(--knob3) 63%, var(--knob1) 75%, var(--knob2) 88%, var(--knob1));
+  box-shadow: inset 0 0 0 1px rgba(0,0,0,.35), inset 0 -3px 6px rgba(0,0,0,.3), inset 0 3px 5px rgba(255,255,255,.35); }
+.knob-dimple { position:absolute; inset:15px; border-radius:50%; transform:rotate(-150deg); transition:transform .12s linear; }
+.knob-dimple::after { content:""; position:absolute; left:50%; top:9px; width:8px; height:8px; margin-left:-4px; border-radius:50%;
+  background:radial-gradient(circle at 40% 35%, rgba(0,0,0,.65), rgba(0,0,0,.25) 70%);
+  box-shadow: 0 1px 0 rgba(255,255,255,.35); }
+.theme-onkyo .knob-dimple::after { background:var(--led); box-shadow:0 0 5px var(--led); }
+.knob-label { font-size:9px; font-weight:700; letter-spacing:.3em; }
+.knob-minmax { display:flex; justify-content:space-between; width:96px; margin-top:-16px; font-size:7px; letter-spacing:.1em; color:var(--label-dim); pointer-events:none; }
+
+/* --- buttons ----------------------------------------------------- */
+.controls { display:flex; flex-wrap:wrap; gap:10px 18px; align-items:flex-end; justify-content:space-between;
+  padding:10px 4px 2px; border-top:1px solid color-mix(in srgb, var(--label) 14%, transparent); }
+.group { display:flex; flex-direction:column; gap:4px; }
+.group-title { font-size:8px; letter-spacing:.24em; color:var(--label-dim); text-transform:uppercase; }
+.btns { display:flex; gap:6px; flex-wrap:wrap; }
+.btn { all:unset; cursor:pointer; display:flex; flex-direction:column; align-items:center; gap:3px; -webkit-tap-highlight-color:transparent; }
+.btn .cap { min-width:34px; height:15px; padding:0 6px; border-radius:2px; display:flex; align-items:center; justify-content:center;
+  background:linear-gradient(180deg, var(--btn1), var(--btn2));
+  box-shadow: 0 2px 0 rgba(0,0,0,.6), 0 3px 4px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.22);
+  color:var(--btn-text); font-size:9px; font-weight:700; letter-spacing:.06em; transition:transform .05s, box-shadow .05s; }
+.btn:active .cap, .btn.pressed .cap { transform:translateY(2px); box-shadow:0 0 0 rgba(0,0,0,.6), 0 1px 2px rgba(0,0,0,.4), inset 0 1px 0 rgba(255,255,255,.12); }
+.btn:focus-visible .cap { outline:1px solid var(--vfd); outline-offset:2px; }
+.btn .cap svg { width:12px; height:10px; fill:currentColor; }
+.btn .lbl { font-size:7.5px; letter-spacing:.12em; color:var(--label); text-transform:uppercase; max-width:56px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.led { width:5px; height:5px; border-radius:50%; background:#2a0a07; box-shadow:inset 0 1px 1px rgba(0,0,0,.6); }
+.led.on { background:var(--led); box-shadow:0 0 4px var(--led), 0 0 8px var(--led); }
+.preset .cap { min-width:26px; }
+.power .cap { min-width:30px; height:22px; }
+.power .led.on { background:#3cff6b; box-shadow:0 0 4px #3cff6b, 0 0 8px #3cff6b; }
+.unit.standby .power .led { background:var(--led); box-shadow:0 0 4px var(--led); }
+
+.footer { display:flex; justify-content:space-between; padding:6px 4px 0; font-size:7px; letter-spacing:.24em; color:var(--label-dim); text-transform:uppercase; }
+
+/* --- narrow layouts --------------------------------------------- */
+@container (max-width: 560px) {
+  .main { grid-template-columns:1fr auto; }
+  .power-col { display:none; }
+  .knob-wrap { width:96px; height:96px; }
+  .knob-ticks { -webkit-mask:radial-gradient(circle, transparent 0 42px, #000 43px 47px, transparent 48px);
+                        mask:radial-gradient(circle, transparent 0 42px, #000 43px 47px, transparent 48px); }
+  .knob-skirt { inset:9px; } .knob, .knob-dimple { inset:12px; }
+  .knob-dimple::after { top:7px; }
+  .knob-minmax { width:80px; }
+  .line1 { font-size:15px; }
+  .brand { font-size:13px; letter-spacing:.24em; }
+}
+@container (max-width: 420px) {
+  .main { grid-template-columns:1fr; }
+  .knob-col { flex-direction:row; justify-content:center; gap:16px; }
+  .knob-minmax { display:none; }
+  .model span { display:none; }
+}
+`;
+
+/* ------------------------------------------------------------------ */
+/*  Icons                                                              */
+/* ------------------------------------------------------------------ */
+
+const ICON = {
+  prev: '<svg viewBox="0 0 12 10"><path d="M1 0h1.6v10H1zM12 0v10L3.5 5z"/></svg>',
+  next: '<svg viewBox="0 0 12 10"><path d="M9.4 0H11v10H9.4zM0 0v10l8.5-5z"/></svg>',
+  play: '<svg viewBox="0 0 12 10"><path d="M0 0v10l6-5zM7 0h2v10H7zM10 0h2v10h-2z"/></svg>',
+  stop: '<svg viewBox="0 0 12 10"><path d="M1.5 0.5h9v9h-9z"/></svg>',
+};
+
+/* ------------------------------------------------------------------ */
+/*  Card                                                               */
+/* ------------------------------------------------------------------ */
+
+const SPECTRUM_BARS = 14;
+const PROGRESS_SEGS = 32;
+const OFF_STATES = ["off", "unavailable", "unknown", "standby"];
+const FEAT = { TURN_ON: 128, TURN_OFF: 256 };
+
+class VintageStereoCard extends HTMLElement {
+  static getStubConfig(hass) {
+    const ids = Object.keys(hass?.states || {}).filter((e) => e.startsWith("media_player."));
+    return { entity: ids.find((e) => e.includes("spotify")) || ids[0] || "media_player.spotify", theme: "technics" };
+  }
+
+  static getConfigForm() {
+    const labels = {
+      entity: "Spotify media player",
+      radio_entity: "Radio player (speaker that plays the streams)",
+      theme: "Finish",
+      brand: "Brand text",
+      model: "Model text",
+      show_spectrum: "Show spectrum analyser",
+      show_clock: "Show clock in standby",
+    };
+    return {
+      schema: [
+        { name: "entity", required: true, selector: { entity: { domain: "media_player" } } },
+        { name: "radio_entity", selector: { entity: { domain: "media_player" } } },
+        {
+          name: "theme",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "technics", label: "Black, blue display" },
+                { value: "onkyo", label: "Black & gold, amber display" },
+                { value: "silver", label: "Silver, green display" },
+                { value: "champagne", label: "Champagne, blue display" },
+              ],
+            },
+          },
+        },
+        { type: "grid", name: "", schema: [
+          { name: "brand", selector: { text: {} } },
+          { name: "model", selector: { text: {} } },
+        ] },
+        { type: "grid", name: "", schema: [
+          { name: "show_spectrum", selector: { boolean: {} } },
+          { name: "show_clock", selector: { boolean: {} } },
+        ] },
+      ],
+      computeLabel: (s) => labels[s.name] ?? s.name,
+      computeHelper: (s) =>
+        s.name === "radio_entity"
+          ? "Optional. Spotify Connect devices usually cannot play radio streams – pick e.g. a Cast, Sonos or VLC player. Add stations under 'presets' in YAML."
+          : undefined,
+    };
+  }
+
+  constructor() {
+    super();
+    this.attachShadow({ mode: "open" });
+    this._mode = "spotify";
+    this._flash = null;
+    this._dragVol = null;
+    this._pendingVol = null;
+    this._levels = new Array(SPECTRUM_BARS).fill(0);
+    this._peaks = new Array(SPECTRUM_BARS).fill(0);
+  }
+
+  setConfig(config) {
+    if (!config || !config.entity) throw new Error("vintage-stereo-card: 'entity' (a media_player) is required");
+    const norm = (list, kind) =>
+      (Array.isArray(list) ? list : []).slice(0, 10).map((p, i) => {
+        if (typeof p === "string") p = kind === "radio" ? { url: p } : { uri: p };
+        return { ...p, _i: i };
+      });
+    this._config = {
+      theme: "technics",
+      brand: "Vintage",
+      model: "VS-880",
+      show_spectrum: true,
+      show_clock: true,
+      ...config,
+      presets: norm(config.presets, "radio"),
+      spotify_presets: norm(config.spotify_presets, "spotify"),
+    };
+    try {
+      const saved = localStorage.getItem(this._storeKey("mode"));
+      if (saved === "radio" || saved === "spotify") this._mode = saved;
+    } catch (e) { /* storage unavailable */ }
+    if (this._mode === "radio" && !this._config.presets.length) this._mode = "spotify";
+    this._built = false;
+    if (this.isConnected) this._build();
+  }
+
+  set hass(hass) {
+    this._hass = hass;
+    if (!this._built) this._build();
+    this._update();
+  }
+
+  getCardSize() { return 6; }
+  getGridOptions() { return { columns: 12, min_columns: 6, rows: "auto" }; }
+
+  connectedCallback() {
+    if (this._config && !this._built) this._build();
+    this._tick = setInterval(() => this._update(true), 1000);
+    if (this._hass) this._update();
+  }
+
+  disconnectedCallback() {
+    clearInterval(this._tick);
+    this._stopSpectrum();
+  }
+
+  /* ---------------- helpers ---------------- */
+
+  _storeKey(k) { return `vintage-stereo:${this._config?.entity}:${k}`; }
+
+  _activeEntityId() {
+    return this._mode === "radio" ? this._config.radio_entity || this._config.entity : this._config.entity;
+  }
+  _stateObj(id = this._activeEntityId()) { return this._hass?.states?.[id]; }
+
+  _call(service, data = {}, entityId = this._activeEntityId()) {
+    if (!this._hass) return;
+    return this._hass.callService("media_player", service, { entity_id: entityId, ...data });
+  }
+
+  _flashMsg(text, sub = null, ms = 1600) {
+    this._flash = { text, sub, until: Date.now() + ms };
+    this._update();
+    clearTimeout(this._flashT);
+    this._flashT = setTimeout(() => { this._flash = null; this._update(); }, ms + 20);
+  }
+
+  _presetList() { return this._mode === "radio" ? this._config.presets : this._config.spotify_presets; }
+
+  _currentRadioPreset() {
+    const st = this._stateObj(this._config.radio_entity || this._config.entity);
+    const cid = st?.attributes?.media_content_id;
+    const presets = this._config.presets;
+    if (cid) {
+      const hit = presets.find((p) => (p.media_content_id || p.url) === cid);
+      if (hit) return hit;
+    }
+    let idx = null;
+    try { idx = localStorage.getItem(this._storeKey("radio")); } catch (e) { /* ignore */ }
+    return idx != null ? presets[Number(idx)] : undefined;
+  }
+
+  _currentSpotifyPreset() {
+    const st = this._stateObj(this._config.entity);
+    const ctx = st?.attributes?.media_playlist || st?.attributes?.media_content_id;
+    return this._config.spotify_presets.find((p) => p.uri && (p.uri === ctx || p.name === st?.attributes?.media_playlist));
+  }
+
+  _volume(st) {
+    if (this._dragVol != null) return this._dragVol;
+    const v = st?.attributes?.volume_level;
+    if (this._pendingVol != null) {
+      if (v != null && Math.abs(v - this._pendingVol.v) < 0.015) this._pendingVol = null;
+      else if (Date.now() - this._pendingVol.t > 2500) this._pendingVol = null;
+      else return this._pendingVol.v;
+    }
+    return typeof v === "number" ? v : 0;
+  }
+
+  /* ---------------- DOM ---------------- */
+
+  _build() {
+    if (!this._config) return;
+    const c = this._config;
+    const presets = this._presetList();
+    this.shadowRoot.innerHTML = `
+      <style>${STYLE}</style>
+      <ha-card>
+        <div class="unit theme-${["technics", "onkyo", "silver", "champagne"].includes(c.theme) ? c.theme : "technics"}">
+          <div class="head">
+            <div class="brand"></div>
+            <div class="model"><span>Quartz Synthesizer Stereo Receiver</span><b></b></div>
+          </div>
+
+          <div class="main">
+            <div class="power-col">
+              <button class="btn power" data-act="power" title="Power / standby">
+                <span class="led"></span><span class="cap">POWER</span>
+              </button>
+              <div class="tiny">ON<br>▬<br>STANDBY</div>
+              <div class="phones" title="Phones"></div>
+              <div class="tiny">PHONES</div>
+            </div>
+
+            <div class="vfd">
+              <div class="ind">
+                <span data-ind="spotify">SPOTIFY</span>
+                <span data-ind="radio">TUNER</span>
+                <span data-ind="stereo" class="alt">STEREO</span>
+                <span data-ind="play">▶ PLAY</span>
+                <span data-ind="pause">❚❚</span>
+                <span data-ind="shuffle">RANDOM</span>
+                <span data-ind="repeat">REPEAT</span>
+                <span data-ind="repeat1">1</span>
+                <span data-ind="mute" class="alt">MUTING</span>
+                <span data-ind="memory">MEMORY</span>
+              </div>
+              <div class="mid">
+                <div class="seg dim-standby" data-el="seg"></div>
+                <div class="texts">
+                  <div class="line line1 glow" data-el="l1"><span></span></div>
+                  <div class="line line2 glow dim-standby" data-el="l2"><span></span></div>
+                </div>
+              </div>
+              <div class="lower">
+                <div class="spectrum dim-standby" data-el="spec">
+                  ${Array.from({ length: SPECTRUM_BARS }, (_, i) => `<div class="bar"><div class="lit"></div><div class="peak"></div></div>`).join("")}
+                </div>
+                <div class="scalewrap dim-standby" data-el="scalewrap"></div>
+              </div>
+            </div>
+
+            <div class="knob-col">
+              <div class="knob-wrap" tabindex="0" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100">
+                <div class="knob-ticks"></div>
+                <div class="knob-skirt"></div>
+                <div class="knob"></div>
+                <div class="knob-dimple"></div>
+              </div>
+              <div class="knob-minmax"><span>MIN</span><span>MAX</span></div>
+              <div class="knob-label">VOLUME</div>
+            </div>
+          </div>
+
+          <div class="controls">
+            <div class="group">
+              <div class="group-title">Input selector</div>
+              <div class="btns">
+                <button class="btn" data-act="mode-spotify"><span class="led" data-led="spotify"></span><span class="cap">SPOTIFY</span></button>
+                <button class="btn" data-act="mode-radio" ${c.presets.length ? "" : "hidden"}><span class="led" data-led="radio"></span><span class="cap">TUNER</span></button>
+                <button class="btn" data-act="source" data-el="source-btn"><span class="led" data-led="source"></span><span class="cap">SPEAKER</span></button>
+              </div>
+            </div>
+
+            <div class="group">
+              <div class="group-title" data-el="transport-title">Transport</div>
+              <div class="btns">
+                <button class="btn" data-act="prev" title="Previous"><span class="led" style="visibility:hidden"></span><span class="cap">${ICON.prev}</span></button>
+                <button class="btn" data-act="stop" title="Stop"><span class="led" style="visibility:hidden"></span><span class="cap">${ICON.stop}</span></button>
+                <button class="btn" data-act="playpause" title="Play / pause"><span class="led" data-led="play"></span><span class="cap">${ICON.play}</span></button>
+                <button class="btn" data-act="next" title="Next"><span class="led" style="visibility:hidden"></span><span class="cap">${ICON.next}</span></button>
+              </div>
+            </div>
+
+            <div class="group" data-el="preset-group" ${presets.length ? "" : "hidden"}>
+              <div class="group-title" data-el="preset-title">Station preset</div>
+              <div class="btns" data-el="presets"></div>
+            </div>
+
+            <div class="group">
+              <div class="group-title">Function</div>
+              <div class="btns">
+                <button class="btn" data-act="shuffle"><span class="led" data-led="shuffle"></span><span class="cap">RANDOM</span></button>
+                <button class="btn" data-act="repeat"><span class="led" data-led="repeat"></span><span class="cap">REPEAT</span></button>
+                <button class="btn" data-act="mute"><span class="led" data-led="mute"></span><span class="cap">MUTING</span></button>
+              </div>
+            </div>
+          </div>
+
+          <div class="footer"><span>Direct drive · Class AA</span><span>Stereo integrated system</span></div>
+        </div>
+      </ha-card>`;
+
+    const $ = (s) => this.shadowRoot.querySelector(s);
+    this._el = {
+      unit: $(".unit"),
+      brand: $(".brand"),
+      model: $(".model b"),
+      seg: $('[data-el="seg"]'),
+      l1: $('[data-el="l1"]'),
+      l2: $('[data-el="l2"]'),
+      spec: $('[data-el="spec"]'),
+      bars: [...this.shadowRoot.querySelectorAll(".bar")],
+      scalewrap: $('[data-el="scalewrap"]'),
+      knob: $(".knob-wrap"),
+      dimple: $(".knob-dimple"),
+      presets: $('[data-el="presets"]'),
+      presetGroup: $('[data-el="preset-group"]'),
+      presetTitle: $('[data-el="preset-title"]'),
+      sourceBtn: $('[data-el="source-btn"]'),
+    };
+    this._el.brand.textContent = c.brand;
+    this._el.model.textContent = c.model;
+    this._el.spec.style.display = c.show_spectrum ? "" : "none";
+    this._scaleMode = null;
+    this._lastSeg = null;
+    this._presetMode = null;
+
+    this.shadowRoot.querySelectorAll("[data-act]").forEach((b) =>
+      b.addEventListener("click", (ev) => this._onAction(b.dataset.act, ev))
+    );
+    this._bindKnob();
+    this._built = true;
+  }
+
+  _renderPresets() {
+    const list = this._presetList();
+    this._el.presetGroup.hidden = !list.length;
+    this._el.presetTitle.textContent = this._mode === "radio" ? "Station preset" : "Playlist memory";
+    this._el.presets.innerHTML = "";
+    list.forEach((p, i) => {
+      const b = document.createElement("button");
+      b.className = "btn preset";
+      b.title = p.name || p.url || p.uri || `Preset ${i + 1}`;
+      b.innerHTML = `<span class="led"></span><span class="cap"></span><span class="lbl"></span>`;
+      b.querySelector(".cap").textContent = String(i + 1);
+      b.querySelector(".lbl").textContent = p.short || p.name || "";
+      b.addEventListener("click", () => this._playPreset(i));
+      this._el.presets.appendChild(b);
+    });
+    this._presetMode = this._mode;
+  }
+
+  _renderScale(kind, band) {
+    const key = `${kind}:${band}`;
+    if (this._scaleMode === key) return;
+    this._scaleMode = key;
+    const w = this._el.scalewrap;
+    if (kind === "radio") {
+      const am = band === "AM";
+      const nums = am ? [530, 600, 700, 800, 1000, 1200, 1400, 1600] : [88, 92, 96, 100, 104, 108];
+      const [lo, hi] = am ? [522, 1620] : [87.5, 108];
+      w.innerHTML = `<div class="scale glow">
+          <div class="band">${am ? "AM kHz" : "FM MHz"}</div>
+          <div class="ticks"></div><div class="ticks major"></div>
+          <div class="nums">${nums.map((n) => `<span style="left:${((n - lo) / (hi - lo)) * 100}%">${n}</span>`).join("")}</div>
+          <div class="needle"></div>
+        </div>`;
+      this._scaleRange = [lo, hi];
+    } else {
+      w.innerHTML = `<div class="times glow"><span data-t="pos">0:00</span><span data-t="dur">0:00</span></div>
+        <div class="progress">${Array.from({ length: PROGRESS_SEGS }, () => "<i></i>").join("")}</div>`;
+    }
+  }
+
+  _setText(lineEl, text) {
+    const span = lineEl.firstElementChild;
+    const t = text || "";
+    if (span.textContent !== t) {
+      span.textContent = t;
+      lineEl.classList.remove("scroll");
+      requestAnimationFrame(() => {
+        if (span.scrollWidth > lineEl.clientWidth + 2) {
+          lineEl.style.setProperty("--dur", `${Math.max(8, t.length * 0.35)}s`);
+          lineEl.classList.add("scroll");
+        }
+      });
+    }
+  }
+
+  _setSeg(text, digits) {
+    const key = `${text}|${digits}`;
+    if (this._lastSeg === key) return;
+    this._lastSeg = key;
+    this._el.seg.innerHTML = segmentSVG(text, digits);
+  }
+
+  _setInd(name, on) {
+    const e = this.shadowRoot.querySelector(`[data-ind="${name}"]`);
+    if (e) { e.classList.toggle("glow", !!on); e.classList.toggle("ghost", !on); }
+  }
+  _setLed(name, on) {
+    const e = this.shadowRoot.querySelector(`[data-led="${name}"]`);
+    if (e) e.classList.toggle("on", !!on);
+  }
+
+  /* ---------------- update ---------------- */
+
+  _update(fromTick = false) {
+    if (!this._built || !this._hass) return;
+    const c = this._config;
+    const radio = this._mode === "radio";
+    if (this._presetMode !== this._mode) this._renderPresets();
+
+    const st = this._stateObj();
+    const a = st?.attributes || {};
+    const state = st?.state ?? "unavailable";
+    const off = OFF_STATES.includes(state);
+    const playing = state === "playing";
+    const unit = this._el.unit;
+    unit.classList.toggle("standby", off);
+    this._el.seg.classList.toggle("dim-standby", !(off && c.show_clock));
+    this.shadowRoot.querySelector(".power .led").classList.toggle("on", !off);
+
+    // Indicators
+    this._setInd("spotify", !off && !radio);
+    this._setInd("radio", !off && radio);
+    this._setInd("stereo", !off && playing);
+    this._setInd("play", playing);
+    this._setInd("pause", state === "paused");
+    this._setInd("shuffle", !off && !radio && a.shuffle);
+    this._setInd("repeat", !off && !radio && a.repeat && a.repeat !== "off");
+    this._setInd("repeat1", !off && !radio && a.repeat === "one");
+    this._setInd("mute", !off && a.is_volume_muted);
+
+    this._setLed("spotify", !radio);
+    this._setLed("radio", radio);
+    this._setLed("play", playing);
+    this._setLed("shuffle", !radio && a.shuffle);
+    this._setLed("repeat", !radio && a.repeat && a.repeat !== "off");
+    this._setLed("mute", a.is_volume_muted);
+    this._el.sourceBtn.hidden = !(a.source_list && a.source_list.length > 1);
+    this._setLed("source", !!a.source && !off);
+
+    // Preset LEDs
+    const cur = radio ? this._currentRadioPreset() : this._currentSpotifyPreset();
+    this._setInd("memory", !!cur && !off);
+    [...this._el.presets.children].forEach((b, i) => b.querySelector(".led").classList.toggle("on", !off && cur?._i === i));
+
+    // Volume knob
+    const vol = this._volume(st);
+    this._el.dimple.style.transform = `rotate(${vol * 300 - 150}deg)`;
+    this._el.knob.setAttribute("aria-valuenow", String(Math.round(vol * 100)));
+
+    // Display text
+    let l1 = "", l2 = "";
+    if (off) {
+      l1 = state === "unavailable" ? "NO SIGNAL" : "STANDBY";
+      l2 = "";
+      if (c.show_clock) {
+        const d = new Date();
+        this._setSeg(`${String(d.getHours()).padStart(2, " ")}:${String(d.getMinutes()).padStart(2, "0")}`);
+      } else this._setSeg("    ", 4);
+      this._renderScale(radio ? "radio" : "spotify", cur?.band || "FM");
+    } else if (radio) {
+      const band = (cur?.band || "FM").toUpperCase();
+      l1 = cur?.name || a.media_title || "TUNER";
+      const now = [a.media_artist, a.media_title].filter(Boolean).join(" - ");
+      l2 = now && now.toUpperCase() !== (cur?.name || "").toUpperCase() ? now : (cur?.info || a.app_name || "");
+      if (cur?.frequency != null && band !== "DAB") {
+        const f = Number(cur.frequency);
+        this._setSeg(band === "AM" ? String(Math.round(f)) : f.toFixed(2), 5);
+      } else {
+        this._setSeg(cur ? `P ${cur._i + 1}` : "-- --", 5);
+      }
+      this._renderScale("radio", band === "AM" ? "AM" : "FM");
+      const needle = this._el.scalewrap.querySelector(".needle");
+      if (needle) {
+        const [lo, hi] = this._scaleRange;
+        let pos;
+        if (cur?.frequency != null) pos = (Number(cur.frequency) - lo) / (hi - lo);
+        else if (cur) pos = (cur._i + 0.5) / Math.max(1, c.presets.length);
+        else pos = 0.04;
+        needle.style.left = `${Math.min(99.5, Math.max(0.5, pos * 100))}%`;
+      }
+    } else {
+      l1 = a.media_title || (state === "idle" ? "READY" : "SPOTIFY");
+      l2 = [a.media_artist, a.media_album_name].filter(Boolean).join(" · ") || a.source || "";
+      const dur = Number(a.media_duration) || 0;
+      let pos = Number(a.media_position) || 0;
+      if (playing && a.media_position_updated_at) pos += (Date.now() - Date.parse(a.media_position_updated_at)) / 1000;
+      if (dur) pos = Math.min(pos, dur);
+      const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
+      this._setSeg(fmt(pos), 3);
+      this._renderScale("spotify");
+      const t = this._el.scalewrap;
+      const tp = t.querySelector('[data-t="pos"]');
+      if (tp) {
+        tp.textContent = fmt(pos);
+        t.querySelector('[data-t="dur"]').textContent = dur ? `-${fmt(Math.max(0, dur - pos))}` : "--:--";
+        const n = dur ? Math.round((pos / dur) * PROGRESS_SEGS) : 0;
+        t.querySelectorAll(".progress i").forEach((seg, i) => seg.classList.toggle("on", i < n));
+      }
+    }
+
+    if (this._flash && Date.now() < this._flash.until) {
+      l1 = this._flash.text;
+      if (this._flash.sub != null) l2 = this._flash.sub;
+    }
+    this._setText(this._el.l1, l1);
+    this._setText(this._el.l2, l2);
+
+    // Spectrum
+    if (c.show_spectrum) {
+      if (playing && !this._specTimer) this._startSpectrum();
+      this._specPlaying = playing;
+    }
+  }
+
+  /* ---------------- spectrum analyser (decorative) ---------------- */
+
+  _startSpectrum() {
+    this._specTimer = setInterval(() => {
+      const playing = this._specPlaying;
+      let alive = false;
+      const t = Date.now() / 1000;
+      for (let i = 0; i < SPECTRUM_BARS; i++) {
+        let target = 0;
+        if (playing) {
+          const shape = 0.95 - (i / SPECTRUM_BARS) * 0.5;           // more bass than treble
+          const beat = Math.max(0, Math.sin(t * 7.5)) ** 6 * (i < 4 ? 0.35 : 0.1);
+          target = Math.min(1, shape * (0.35 + Math.random() * 0.55) + beat);
+        }
+        const lv = this._levels[i];
+        this._levels[i] = target > lv ? lv + (target - lv) * 0.7 : lv * 0.82;
+        if (this._levels[i] >= this._peaks[i]) this._peaks[i] = this._levels[i];
+        else this._peaks[i] = Math.max(0, this._peaks[i] - 0.025);
+        if (this._levels[i] > 0.01 || this._peaks[i] > 0.01) alive = true;
+        const bar = this._el.bars[i];
+        bar.firstElementChild.style.height = `${this._levels[i] * 100}%`;
+        bar.lastElementChild.style.bottom = `calc(${this._peaks[i] * 100}% - 2px)`;
+        bar.lastElementChild.style.opacity = this._peaks[i] > 0.02 ? 1 : 0;
+      }
+      if (!playing && !alive) this._stopSpectrum();
+    }, 70);
+  }
+  _stopSpectrum() { clearInterval(this._specTimer); this._specTimer = null; }
+
+  /* ---------------- volume knob ---------------- */
+
+  _bindKnob() {
+    const k = this._el.knob;
+    const angleOf = (ev) => {
+      const r = k.getBoundingClientRect();
+      const dx = ev.clientX - (r.left + r.width / 2);
+      const dy = ev.clientY - (r.top + r.height / 2);
+      return (Math.atan2(dx, -dy) * 180) / Math.PI; // 0 = top, clockwise positive
+    };
+    let last = null;
+    const send = (v, force) => {
+      const now = Date.now();
+      if (!force && this._lastSend && now - this._lastSend < 250) {
+        clearTimeout(this._sendT);
+        this._sendT = setTimeout(() => send(v, true), 250);
+        return;
+      }
+      this._lastSend = now;
+      this._call("volume_set", { volume_level: Math.round(v * 100) / 100 });
+    };
+    const setVol = (v, force) => {
+      v = Math.min(1, Math.max(0, v));
+      this._dragVol = v;
+      this._pendingVol = { v, t: Date.now() };
+      this._flashMsg(`VOLUME ${String(Math.round(v * 100)).padStart(2, " ")}`, null, 1200);
+      send(v, force);
+    };
+    k.addEventListener("pointerdown", (ev) => {
+      if (OFF_STATES.includes(this._stateObj()?.state)) return;
+      k.setPointerCapture(ev.pointerId);
+      k.style.cursor = "grabbing";
+      last = this._volume(this._stateObj());
+      this._dragVol = last;
+    });
+    k.addEventListener("pointermove", (ev) => {
+      if (last == null) return;
+      let ang = angleOf(ev);
+      // Dead zone at the bottom: stick to the nearest end instead of jumping.
+      if (ang > 150 || ang < -150) ang = last > 0.5 ? 150 : -150;
+      const v = (ang + 150) / 300;
+      if (Math.abs(v - last) > 0.5) return; // ignore wrap-around jumps
+      last = v;
+      setVol(v);
+    });
+    const end = () => {
+      if (last == null) return;
+      setVol(last, true);
+      last = null;
+      this._dragVol = null;
+      k.style.cursor = "";
+    };
+    k.addEventListener("pointerup", end);
+    k.addEventListener("pointercancel", end);
+    k.addEventListener("wheel", (ev) => {
+      ev.preventDefault();
+      const v = this._volume(this._stateObj()) + (ev.deltaY < 0 ? 0.02 : -0.02);
+      setVol(v);
+      this._dragVol = null;
+    }, { passive: false });
+    k.addEventListener("keydown", (ev) => {
+      const step = { ArrowUp: 0.02, ArrowRight: 0.02, ArrowDown: -0.02, ArrowLeft: -0.02, PageUp: 0.1, PageDown: -0.1 }[ev.key];
+      if (step == null) return;
+      ev.preventDefault();
+      setVol(this._volume(this._stateObj()) + step, true);
+      this._dragVol = null;
+    });
+  }
+
+  /* ---------------- actions ---------------- */
+
+  _setMode(mode) {
+    if (mode === "radio" && !this._config.presets.length) return;
+    this._mode = mode;
+    try { localStorage.setItem(this._storeKey("mode"), mode); } catch (e) { /* ignore */ }
+    this._scaleMode = null;
+    this._flashMsg(mode === "radio" ? "TUNER" : "SPOTIFY", "", 1000);
+  }
+
+  _playPreset(i) {
+    const radio = this._mode === "radio";
+    const p = this._presetList()[i];
+    if (!p) return;
+    if (radio) {
+      try { localStorage.setItem(this._storeKey("radio"), String(i)); } catch (e) { /* ignore */ }
+      const entity = p.entity || this._config.radio_entity || this._config.entity;
+      this._call("play_media", {
+        media_content_id: p.media_content_id || p.url,
+        media_content_type: p.media_content_type || "music",
+      }, entity);
+      const f = p.frequency != null ? `${p.band === "AM" ? p.frequency + " KHZ" : Number(p.frequency).toFixed(1) + " MHZ"}` : "";
+      this._flashMsg(`P${i + 1} ${p.name || ""}`.trim(), f || "TUNING...", 1400);
+    } else {
+      const uri = p.uri || p.media_content_id;
+      const type = p.media_content_type || p.type || (uri && uri.split(":")[1]) || "playlist";
+      this._call("play_media", { media_content_id: uri, media_content_type: type }, p.entity || this._config.entity);
+      this._flashMsg(`M${i + 1} ${p.name || ""}`.trim(), "LOADING...", 1400);
+    }
+  }
+
+  _stepPreset(dir) {
+    const list = this._config.presets;
+    if (!list.length) return;
+    const cur = this._currentRadioPreset();
+    const i = cur ? (cur._i + dir + list.length) % list.length : 0;
+    this._playPreset(i);
+  }
+
+  _onAction(act, ev) {
+    const st = this._stateObj();
+    const a = st?.attributes || {};
+    const radio = this._mode === "radio";
+    const off = OFF_STATES.includes(st?.state);
+    const btn = ev?.currentTarget;
+    if (btn) { btn.classList.add("pressed"); setTimeout(() => btn.classList.remove("pressed"), 120); }
+
+    switch (act) {
+      case "power": {
+        const f = a.supported_features || 0;
+        if (off && f & FEAT.TURN_ON) this._call("turn_on");
+        else if (!off && f & FEAT.TURN_OFF) this._call("turn_off");
+        else if (radio && off) this._stepPreset(0);
+        else this._call(st?.state === "playing" ? "media_pause" : "media_play");
+        break;
+      }
+      case "mode-spotify": this._setMode("spotify"); break;
+      case "mode-radio": this._setMode("radio"); break;
+      case "source": {
+        const list = a.source_list || [];
+        if (!list.length) break;
+        const next = list[(list.indexOf(a.source) + 1) % list.length];
+        this._call("select_source", { source: next });
+        this._flashMsg("SPEAKER", next, 1600);
+        break;
+      }
+      case "playpause":
+        if (radio && (off || st?.state === "idle") && this._config.presets.length) {
+          const cur = this._currentRadioPreset();
+          this._playPreset(cur ? cur._i : 0);
+        } else this._call("media_play_pause");
+        break;
+      case "stop": this._call("media_stop"); break;
+      case "prev": radio ? this._stepPreset(-1) : this._call("media_previous_track"); break;
+      case "next": radio ? this._stepPreset(1) : this._call("media_next_track"); break;
+      case "shuffle":
+        if (!radio) { this._call("shuffle_set", { shuffle: !a.shuffle }); this._flashMsg(a.shuffle ? "RANDOM OFF" : "RANDOM ON", null, 1000); }
+        break;
+      case "repeat": {
+        if (radio) break;
+        const order = ["off", "all", "one"];
+        const next = order[(order.indexOf(a.repeat || "off") + 1) % order.length];
+        this._call("repeat_set", { repeat: next });
+        this._flashMsg(`REPEAT ${next.toUpperCase()}`, null, 1000);
+        break;
+      }
+      case "mute":
+        this._call("volume_mute", { is_volume_muted: !a.is_volume_muted });
+        break;
+    }
+  }
+}
+
+if (!customElements.get("vintage-stereo-card")) {
+  customElements.define("vintage-stereo-card", VintageStereoCard);
+}
+
+window.customCards = window.customCards || [];
+if (!window.customCards.some((c) => c.type === "vintage-stereo-card")) {
+  window.customCards.push({
+    type: "vintage-stereo-card",
+    name: "Vintage Stereo Card",
+    description: "Late-80s hi-fi receiver for Spotify and internet radio, with VFD display and volume knob.",
+    preview: true,
+    documentationURL: "https://github.com/fredrikrudin/Vintage-Stereo",
+  });
+}
+
+console.info(
+  `%c VINTAGE-STEREO-CARD %c v${VS_VERSION} `,
+  "color:#7cecff;background:#111;font-weight:700;letter-spacing:2px",
+  "color:#111;background:#7cecff;font-weight:700"
+);
