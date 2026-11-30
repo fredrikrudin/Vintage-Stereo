@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.3.0 – 2026-11-30
 - **Local Swedish radio.** `tuner_source: local` fills the TUNER presets with P1, P2, P3 and the nearest P4 stations (`local_p4_count`, default 3) based on the Home Assistant home location, using the http-live.sr.se streams. Manual `presets` are added after them.
 - Memory scan in tuner mode gets a "Sveriges Radio – all channels" list.
 - New options: `tuner_source`, `local_p4_count`, `tuner_latitude`, `tuner_longitude`.
