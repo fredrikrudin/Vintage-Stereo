@@ -1,0 +1,14 @@
+# Changelog
+
+## v1.1.0 – 2026-11-30
+
+### New
+- **Cassette deck transport keys.** REW, PLAY, FF, STOP and PAUSE are chunky piano keys like on an 80s tape deck. PLAY and PAUSE stay latched down while active, and pressing PAUSE again releases it.
+- **`transport_style`** chooses the transport design: `cassette` (default) or `buttons` (the small receiver buttons).
+- **INPUT selector knob.** A rotary knob switches between Spotify and the tuner. It replaces the SPOTIFY/TUNER buttons.
+- **SPEAKERS selector knob.** A rotary knob picks the Spotify Connect device (`source_list`). It replaces the SPEAKER button. Turn it by dragging, click it to step to the next speaker, or click a label to jump straight to it. The mouse wheel and arrow keys also work.
+- **Name settings:** `spotify_label`, `tuner_label`, `input_title`, `speakers_title`, `speaker_labels` (renames speakers) and `speakers` (filters and orders the speakers).
+- All new settings are available in the visual editor.
+
+## v1.0.0 – 2026-11-30
+- First release: late-80s receiver card with a VFD display, volume knob, Spotify and tuner modes, presets, spectrum analyser and four finishes.
