@@ -2,19 +2,51 @@
 
 A Home Assistant Lovelace card for **Spotify** and **internet radio**, styled like a late-80s hi-fi receiver. It has a glowing VFD display, a machined volume knob, an input selector and preset buttons with LEDs.
 
-![Black finish, Spotify](images/technics.png)
+![Black finish with blue display – Spotify](images/technics.png)
 
-| Tuner (radio) | Black & gold, amber display |
+## Gallery
+
+### Finishes (`theme`)
+
+| `technics` – black, blue display | `onkyo` – black & gold, amber display |
 |---|---|
-| ![Tuner](images/radio.png) | ![Amber](images/onkyo.png) |
-| **Silver** | **Champagne** |
-| ![Silver](images/silver.png) | ![Champagne](images/champagne.png) |
-| **`transport_style: buttons`** | |
-| ![Buttons](images/buttons.png) | |
+| ![technics](images/technics.png) | ![onkyo](images/onkyo.png) |
+| **`silver` – silver, green display** | **`champagne` – champagne, blue display** |
+| ![silver](images/silver.png) | ![champagne](images/champagne.png) |
 
-**`layout: compact`** – half height, all knobs in one row:
+### Sources
+
+| Tuner – local Sveriges Radio (`tuner_source: local`) | Sonos – favorites as presets, rooms on the knob |
+|---|---|
+| ![Tuner](images/tuner.png) | ![Sonos](images/sonos.png) |
+| **Memory scan – browse playlists with the TUNING knob** | **Standby – clock on the display** |
+| ![Memory scan](images/memory-scan.png) | ![Standby](images/standby.png) |
+
+### Layouts (`layout`)
+
+**`standard`** – the full receiver, shown above.
+
+**`compact`** – about half the height, with all knobs in one row:
 
 ![Compact](images/compact.png)
+
+**`micro`** – the display only. Tap to play or pause, and hold to open the full receiver in a popup:
+
+![Micro](images/micro.png)
+
+<img src="images/micro-popup.png" alt="Micro card popup" width="600">
+
+### Narrow columns (`width`)
+
+| `width: auto` (stacked) | `layout: compact` | `layout: micro` | `width: wide` (scaled) |
+|---|---|---|---|
+| <img src="images/narrow.png" width="230"> | <img src="images/compact-narrow.png" width="230"> | <img src="images/micro-narrow.png" width="230"> | <img src="images/width-wide.png" width="230"> |
+
+### Transport (`transport_style`)
+
+| `cassette` (default) – tape-deck piano keys | `buttons` – small receiver buttons |
+|---|---|
+| ![Cassette keys](images/technics.png) | ![Buttons](images/buttons.png) |
 
 ## Features
 
