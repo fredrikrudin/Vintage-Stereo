@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- **Playlists hidden while the Spotify integration is broken.** The card checks in the background that the Spotify integration can browse your library (root and playlists). If not, for example after Spotify's 2026 API changes, the Spotify menu, the Spotify media library and the playlist presets are hidden, and Memory scan shows "Spotify library unavailable". The check runs again every 15 minutes, and everything comes back by itself when it works. Option `spotify_browse: auto | on | off`.
+- Memory scan shows the error message when browsing fails.
+
 ## v1.8.0 – 2026-12-01
 - **Zero-config.** `entity` is optional. The Spotify integration is used as the main player if present, otherwise a Sonos room or any player.
 - **Sonos found automatically.** Every Sonos room is added as a SONOS input unless `sonos_entity` is set. Use `sonos_entity: false` to turn it off.

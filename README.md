@@ -164,6 +164,7 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 | `source_title` | `Source` | The title of the knob when it shows inputs. |
 | `browse_filter` | `audio` | `audio` hides images, cameras, video and text-to-speech in the media library. `all` shows everything. |
 | `browse` | `true` | Set to `false` to leave the media library out of Memory scan. |
+| `spotify_browse` | `auto` | `auto` hides Spotify playlists and browsing while the Spotify integration can't browse your library (checked every 15 minutes). `on` always shows them, `off` never does. |
 | `speaker_labels` | – | Renames speakers on the SPEAKERS knob, written as `original name: new name`. For Sonos rooms, use the entity id as the key. |
 | `speakers` | all | Shows only these speakers (original names), in this order. |
 | `debug` | `false` | Shows the active entity, its state and `supported_features` on the display's second line, and logs every command in the browser console. |

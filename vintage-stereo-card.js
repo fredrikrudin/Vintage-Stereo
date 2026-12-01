@@ -683,6 +683,7 @@ class VintageStereoCard extends HTMLElement {
       source_title: "Title of the source knob",
       speaker_labels: "Speaker names (original: new name)",
       speaker_mode: "Speaker knob",
+      spotify_browse: "Spotify playlists & browsing",
     };
     return {
       schema: [
@@ -792,6 +793,19 @@ class VintageStereoCard extends HTMLElement {
                 { value: "auto", label: "Auto (Spotify Connect devices only)" },
                 { value: "source", label: "Always use the player's source list" },
                 { value: "off", label: "Hide the speaker knob" },
+              ],
+            },
+          },
+        },
+        {
+          name: "spotify_browse",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "auto", label: "Auto – hide if the Spotify integration can't browse" },
+                { value: "on", label: "Always show" },
+                { value: "off", label: "Never show" },
               ],
             },
           },
@@ -1064,7 +1078,53 @@ class VintageStereoCard extends HTMLElement {
   _presetList() {
     if (this._mode === "radio") return this._config.presets;
     if (this._mode === "sonos") return this._sonosPresets();
+    // Spotify playlist presets are hidden while the Spotify integration can't browse/play them.
+    if (this._spotifyEntity && this._hass && this._spotifyEntity() && this._spotifyBrowseOk() === false) return [];
     return this._config.spotify_presets;
+  }
+
+  /* ---------------- Spotify library health check ---------------- */
+
+  /** true = works, false = broken (hidden), null = not checked yet. Shared by all cards on the page. */
+  _spotifyBrowseOk() {
+    const mode = this._config.spotify_browse || "auto";
+    if (mode === "on") return true;
+    if (mode === "off") return false;
+    const st = VintageStereoCard._spotifyHealth;
+    if (!st || Date.now() - st.t > 15 * 60 * 1000) { this._probeSpotify(); return st ? st.ok : null; }
+    return st.ok;
+  }
+
+  _setSpotifyBrowse(ok) {
+    const prev = VintageStereoCard._spotifyHealth?.ok;
+    VintageStereoCard._spotifyHealth = { ok, t: Date.now() };
+    if (prev !== ok) {
+      if (!ok) console.warn("vintage-stereo-card: Spotify library browsing fails – playlists hidden until it works again");
+      this._presetMode = null;
+      this._update();
+    }
+  }
+
+  /** Browse the Spotify root and its first folder (playlists); any error marks the library as broken. */
+  async _probeSpotify() {
+    if (VintageStereoCard._spotifyProbing || !this._hass) return;
+    const spot = this._spotifyEntity();
+    if (!spot) return;
+    VintageStereoCard._spotifyProbing = true;
+    try {
+      const root = await this._hass.callWS({ type: "media_player/browse_media", entity_id: spot });
+      const first = (root?.children || []).find((c) => c.can_expand);
+      if (first) {
+        await this._hass.callWS({ type: "media_player/browse_media", entity_id: spot,
+          media_content_id: first.media_content_id, media_content_type: first.media_content_type });
+      }
+      this._setSpotifyBrowse(true);
+    } catch (err) {
+      if (this._config.debug) console.info("vintage-stereo-card: Spotify probe failed", err);
+      this._setSpotifyBrowse(false);
+    } finally {
+      VintageStereoCard._spotifyProbing = false;
+    }
   }
 
   /** Sonos presets: configured ones, otherwise the room's Sonos favourites (its source_list). */
@@ -1509,6 +1569,7 @@ class VintageStereoCard extends HTMLElement {
     }
     const c = this._config;
     const radio = this._mode === "radio";
+    if (!this._probed && this._spotifyEntity()) { this._probed = true; this._spotifyBrowseOk(); }
     if (this._presetMode !== this._presetKey()) this._renderPresets();
 
     const st = this._stateObj();
@@ -1873,7 +1934,8 @@ class VintageStereoCard extends HTMLElement {
       });
     }
     const spot = this._spotifyEntity();
-    if (spot && spot !== this._activeEntityId() && this._mode !== "radio" && this._mode !== "spotify") {
+    const spotOk = this._spotifyBrowseOk() !== false;
+    if (spot && spotOk && spot !== this._activeEntityId() && this._mode !== "radio" && this._mode !== "spotify") {
       menus.push({ title: "Spotify", expand: true, load: () => this._browseLevel(null, spot, true) });
     }
     if (this._mode === "radio" && !this._config.radio_entity) {
@@ -1884,13 +1946,17 @@ class VintageStereoCard extends HTMLElement {
         load: async () => this._radioSpeakerItems(),
       });
     }
-    if (this._config.browse !== false) {
+    const libIsSpotify = this._isSpotifyEntity(this._activeEntityId());
+    if (this._config.browse !== false && !(libIsSpotify && !spotOk)) {
       menus.push({ title: "Media library", expand: true, load: () => this._browseLevel() });
+    }
+    if (!menus.length) {
+      menus.push({ title: spot && !spotOk ? "Spotify library unavailable" : "Nothing to browse", expand: false, play: false });
     }
     this._br = { stack: [], items: menus, sel: 0, title: "Memory scan", rot: 0 };
     el.hidden = false;
     this._renderBrowser();
-    if (menus.length === 1) this._brEnter();
+    if (menus.length === 1 && menus[0].expand) this._brEnter();
     setTimeout(() => this._el.jog.focus({ preventScroll: true }), 50);
   }
 
@@ -1898,7 +1964,13 @@ class VintageStereoCard extends HTMLElement {
     if (!entityId) return [];
     const msg = { type: "media_player/browse_media", entity_id: entityId };
     if (node) { msg.media_content_id = node.media_content_id; msg.media_content_type = node.media_content_type; }
-    const res = await this._hass.callWS(msg);
+    let res;
+    try {
+      res = await this._hass.callWS(msg);
+    } catch (err) {
+      if (this._isSpotifyEntity(entityId)) this._setSpotifyBrowse(false);
+      throw err;
+    }
     const audioOnly = (this._config.browse_filter || "audio") === "audio";
     return (res?.children || []).filter((ch) => !audioOnly || this._isAudioNode(ch)).map((ch) => ({
       title: ch.title || ch.media_content_id,
