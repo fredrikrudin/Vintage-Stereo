@@ -1945,6 +1945,15 @@ class VintageStereoCard extends HTMLElement {
       r.innerHTML = '<span class="m"></span><span class="t"></span>';
       r.querySelector(".t").textContent = br.loading ? "LOADING..." : br.error ? "NO DATA" : "EMPTY";
       rowsEl.appendChild(r);
+      if (br.error && typeof br.error === "string") {
+        const e = document.createElement("div");
+        e.className = "br-row";
+        e.style.cssText = "white-space:normal;height:auto;font-size:10px;opacity:.75";
+        e.innerHTML = '<span class="m"></span><span class="t"></span>';
+        e.querySelector(".t").style.whiteSpace = "normal";
+        e.querySelector(".t").textContent = br.error;
+        rowsEl.appendChild(e);
+      }
     } else {
       const start = Math.max(0, Math.min(br.sel - Math.floor(vis / 2), n - vis));
       for (let i = start; i < Math.min(n, start + vis); i++) {
@@ -1992,7 +2001,7 @@ class VintageStereoCard extends HTMLElement {
       br.items = await it.load();
     } catch (e) {
       console.warn("vintage-stereo-card: browse failed", e);
-      br.error = true;
+      br.error = String(e?.message || e?.code || e || "error");
     }
     br.loading = false;
     if (this._br === br) this._renderBrowser();
