@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.5.2 – 2026-12-01
 - **Memory scan shows only audio.** Images, AI-generated images, cameras, video, uploads and text-to-speech are hidden from the media library. Set `browse_filter: all` to show everything.
 - **SOURCE knob.** Players whose source list holds inputs (LinkPlay/WiiM: Wi-Fi, Line-in, Bluetooth, USB DAC …) get a SOURCE knob that selects the input. SPEAKERS is used only for Spotify Connect devices. New option `source_title`.
 - **PLAY from stop.** When the player is idle with nothing queued, PLAY starts the last used preset, or opens Memory scan if there are no presets, instead of doing nothing.
