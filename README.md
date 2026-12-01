@@ -184,13 +184,19 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 1. Add the **Spotify** integration. It requires Spotify Premium.
 2. Use your speaker as the main player. The card finds the Spotify integration by itself:
    ```yaml
-   entity: media_player.wiim_vardagsrum      # main player (WiiM/LinkPlay)
-   # spotify_entity: media_player.spotify_x  # optional, found automatically
-   # spotify_speaker: media_player.wiim_vardagsrum   # optional, or a Spotify device name
+   entity: media_player.wiim_vardagsrum     # your speaker
+   radio_entity: media_player.wiim_vardagsrum
+   tuner_source: local
    ```
-3. Open ☰ MEMORY → **Spotify** → your playlists. When you pick one, the card moves Spotify to the speaker via Spotify Connect and starts playing.
+3. The **INPUT** knob then has these positions:
+   - **SPOTIFY** controls your Spotify account: track info, transport, the SPEAKERS knob (Spotify Connect devices) and your playlists in ☰ MEMORY. PLAY and playlists move Spotify to the speaker first.
+   - **<speaker name>** (for example VARDAGSRUM) controls the speaker itself, with a SOURCE knob for Wi-Fi, Line-in, Bluetooth and so on.
+   - **TUNER** plays radio on the speaker.
 
-The speaker is matched by name against Spotify's device list (`source_list` on the Spotify player). If the speaker's name in Home Assistant differs from its Spotify Connect name, set `spotify_speaker` to the Spotify name. If the speaker hasn't been used with Spotify recently, play something on it once from the Spotify app.
+The speaker is found by matching its name against Spotify's device list. If its Spotify Connect name differs, set `spotify_speaker: <Spotify name>`.
+
+### If Spotify can't find the speaker: Spotcast
+Spotify only lists speakers that have been used recently. Install [Spotcast](https://github.com/fondberg/spotcast) from HACS. The card detects it automatically and starts playlists with `spotcast.play_media` (v5) or `spotcast.start` (older versions) when the Spotify integration can't see the speaker. This is the same approach mini-media-player recommends. Options: `spotcast_entity` (the target entity for Spotcast v5) and `spotcast: false` to turn it off.
 
 ## Why Spotify sometimes "does not support" play
 When Spotify isn't playing on any device, the Spotify integration only supports choosing a speaker, and it refreshes only about every 30 seconds. The card handles this itself: PLAY first moves Spotify to `spotify_speaker` (or the speaker you last chose on the knob), refreshes the entity and then starts playback. If no speaker can be woken, the display shows `NO ACTIVE DEVICE` or `SPEAKER ASLEEP`.

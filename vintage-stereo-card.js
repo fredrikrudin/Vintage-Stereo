@@ -667,6 +667,7 @@ class VintageStereoCard extends HTMLElement {
       local_p4_count: "Number of nearby P4 stations",
       sr_quality: "Sveriges Radio stream quality",
       sonos_label: "Name of the Sonos input",
+      device_label: "Name of the speaker input",
       theme: "Finish",
       brand: "Brand text",
       model: "Model text",
@@ -739,6 +740,7 @@ class VintageStereoCard extends HTMLElement {
           { name: "spotify_label", selector: { text: {} } },
           { name: "tuner_label", selector: { text: {} } },
           { name: "sonos_label", selector: { text: {} } },
+          { name: "device_label", selector: { text: {} } },
           { name: "input_title", selector: { text: {} } },
           { name: "speakers_title", selector: { text: {} } },
           { name: "source_title", selector: { text: {} } },
@@ -852,7 +854,7 @@ class VintageStereoCard extends HTMLElement {
     };
     try {
       const saved = localStorage.getItem(this._storeKey("mode"));
-      if (saved === "radio" || saved === "spotify" || saved === "sonos") this._mode = saved;
+      if (["radio", "spotify", "sonos", "device"].includes(saved)) this._mode = saved;
     } catch (e) { /* storage unavailable */ }
     // `presets` is computed: manual stations, or Sveriges Radio stations near the home location.
     Object.defineProperty(this._config, "presets", { get: () => this._tunerPresets(), enumerable: false });
@@ -924,8 +926,20 @@ class VintageStereoCard extends HTMLElement {
     return list.includes(id) ? id : list[0];
   }
 
+  /** True when the main entity is a plain speaker and a separate Spotify account player exists. */
+  _deviceLabel() {
+    const c = this._config;
+    return c.device_label || this._hass?.states?.[c.entity]?.attributes?.friendly_name || "Aux";
+  }
+
+  _splitSpotify() {
+    const spot = this._hass ? this._spotifyEntity() : null;
+    return !!spot && spot !== this._config.entity;
+  }
+
   _activeEntityId() {
     if (this._mode === "sonos") return this._sonosRoom() || this._config.entity;
+    if (this._mode === "spotify" && this._splitSpotify()) return this._spotifyEntity();
     return this._mode === "radio" ? this._config.radio_entity || this._config.entity : this._config.entity;
   }
   _stateObj(id = this._activeEntityId()) { return this._hass?.states?.[id]; }
@@ -1058,6 +1072,7 @@ class VintageStereoCard extends HTMLElement {
                 <span data-ind="spotify">SPOTIFY</span>
                 <span data-ind="radio">TUNER</span>
                 <span data-ind="sonos">SONOS</span>
+                <span data-ind="device">AUX</span>
                 <span data-ind="stereo" class="alt">STEREO</span>
                 <span data-ind="play">▶ PLAY</span>
                 <span data-ind="pause">❚❚</span>
@@ -1403,7 +1418,7 @@ class VintageStereoCard extends HTMLElement {
     if (this._config.layout === "micro") {
       try {
         const m = localStorage.getItem(this._storeKey("mode"));
-        if ((m === "radio" && this._config.presets.length) || (m === "sonos" && this._config.sonos.length) || m === "spotify") {
+        if ((m === "radio" && this._config.presets.length) || (m === "sonos" && this._config.sonos.length) || m === "spotify" || m === "device") {
           if (m !== this._mode) { this._mode = m; this._scaleMode = null; }
         }
       } catch (e) { /* ignore */ }
@@ -1425,6 +1440,8 @@ class VintageStereoCard extends HTMLElement {
 
     // Indicators
     this._setInd("spotify", !off && this._mode === "spotify");
+    this._setInd("device", !off && this._mode === "device");
+    this.shadowRoot.querySelector('[data-ind="device"]').style.display = this._splitSpotify() ? "" : "none";
     this._setInd("radio", !off && radio);
     this._setInd("sonos", !off && this._mode === "sonos");
     this._setInd("stereo", !off && playing);
@@ -1451,6 +1468,8 @@ class VintageStereoCard extends HTMLElement {
     this._setLed("repeat", !radio && a.repeat && a.repeat !== "off");
     this._setLed("mute", a.is_volume_muted);
     const inputs = [{ id: "spotify", label: c.spotify_label || "Spotify" }];
+    if (this._splitSpotify()) inputs.push({ id: "device", label: this._deviceLabel() });
+    else if (this._mode === "device") { this._mode = "spotify"; }
     if (c.presets.length) inputs.push({ id: "radio", label: c.tuner_label || "Tuner" });
     if (c.sonos.length) inputs.push({ id: "sonos", label: c.sonos_label || "Sonos" });
     this._inSel.setOptions(inputs);
@@ -1769,7 +1788,7 @@ class VintageStereoCard extends HTMLElement {
       });
     }
     const spot = this._spotifyEntity();
-    if (spot && spot !== this._activeEntityId() && this._mode !== "radio") {
+    if (spot && spot !== this._activeEntityId() && this._mode !== "radio" && this._mode !== "spotify") {
       menus.push({ title: "Spotify", expand: true, load: () => this._browseLevel(null, spot, true) });
     }
     if (this._config.browse !== false) {
@@ -1793,7 +1812,8 @@ class VintageStereoCard extends HTMLElement {
       play: !!ch.can_play,
       load: () => this._browseLevel(ch, entityId, viaSpotify),
       run: () => {
-        if (viaSpotify) { this._spotifyPlay(ch); return; }
+        const spotifyHere = this._mode === "spotify" && this._isSpotifyEntity(entityId) && (this._splitSpotify() || this._config.spotify_speaker);
+        if (viaSpotify || spotifyHere) { this._spotifyPlay(ch); return; }
         const go = () => {
           this._call("play_media", { media_content_id: ch.media_content_id, media_content_type: ch.media_content_type });
           this._flashMsg(ch.title || "", "LOADING...", 1600);
@@ -1990,7 +2010,7 @@ class VintageStereoCard extends HTMLElement {
     this._mode = mode;
     try { localStorage.setItem(this._storeKey("mode"), mode); } catch (e) { /* ignore */ }
     this._scaleMode = null;
-    const names = { radio: "TUNER", sonos: "SONOS", spotify: "SPOTIFY" };
+    const names = { radio: "TUNER", sonos: "SONOS", spotify: "SPOTIFY", device: this._deviceLabel().toUpperCase() };
     this._flashMsg(names[mode] || mode.toUpperCase(), "", 1000);
   }
 
@@ -2065,21 +2085,62 @@ class VintageStereoCard extends HTMLElement {
       if (String(sp).startsWith("media_player.")) cand.push(this._hass.states[sp]?.attributes?.friendly_name);
       else cand.push(sp);
     }
+    if (this._config.entity !== spotId) cand.push(this._hass.states[this._config.entity]?.attributes?.friendly_name);
     const active = this._activeEntityId();
     if (active !== spotId) cand.push(this._hass.states[active]?.attributes?.friendly_name);
     for (const n of cand) { const hit = n && find(n); if (hit) return hit; }
     return null;
   }
 
+  /** Name to hand to Spotcast (it can find devices the Spotify integration can't see). */
+  _spotcastDeviceName() {
+    const sp = this._config.spotify_speaker;
+    if (sp && !String(sp).startsWith("media_player.")) return sp;
+    const eid = sp && String(sp).startsWith("media_player.") ? sp : this._config.entity;
+    return this._hass.states[eid]?.attributes?.friendly_name || null;
+  }
+
+  /** Spotcast installed? Returns "v5" (spotcast.play_media), "legacy" (spotcast.start) or null. */
+  _spotcast() {
+    if (this._config.spotcast === false) return null;
+    const sv = this._hass?.services?.spotcast;
+    if (!sv) return null;
+    if (sv.play_media) return "v5";
+    if (sv.start) return "legacy";
+    return null;
+  }
+
+  /** Start a Spotify URI with Spotcast on the configured speaker. */
+  _spotcastPlay(uri, title) {
+    const kind = this._spotcast();
+    let data;
+    if (kind === "v5") {
+      const target = this._config.spotcast_entity || (String(this._config.spotify_speaker || "").startsWith("media_player.") ? this._config.spotify_speaker : this._config.entity);
+      data = { media_player: { entity_id: target }, spotify_uri: uri };
+    } else {
+      data = { device_name: this._spotcastDeviceName(), uri, force_playback: true };
+    }
+    if (this._config.debug) console.info("vintage-stereo-card → spotcast", kind, data);
+    this._flashMsg(title || "SPOTIFY", "SPOTCAST", 2000);
+    return Promise.resolve(this._hass.callService("spotcast", kind === "v5" ? "play_media" : "start", data)).catch((err) => {
+      this._flashMsg("ERR SPOTCAST", String(err?.message || err), 4000);
+    });
+  }
+
   /** Play a Spotify library item on the right speaker: transfer first if needed, then play_media. */
   async _spotifyPlay(node) {
+    if (String(node.media_content_id || "").startsWith("spotify:")) {
+      try { localStorage.setItem(this._storeKey("last_uri"), JSON.stringify({ id: node.media_content_id, type: node.media_content_type, title: node.title })); } catch (e) { /* ignore */ }
+    }
     const spot = this._spotifyEntity();
     const a = this._hass.states[spot]?.attributes || {};
     const target = this._spotifySpeakerName(spot);
     const ready = (a.supported_features || 0) & FEAT.PLAY_MEDIA;
+    const viaSpotcast = this._spotcast() && String(node.media_content_id || "").startsWith("spotify:");
+    if (!target && viaSpotcast) { this._spotcastPlay(node.media_content_id, node.title); return; }
     if (target && (a.source !== target || !ready)) {
       const ok = await this._transferTo(spot, target, FEAT.PLAY_MEDIA);
-      if (!ok) return;
+      if (!ok) { if (viaSpotcast) this._spotcastPlay(node.media_content_id, node.title); return; }
     } else if (!target && !ready) {
       const list = a.source_list || [];
       this._flashMsg("NO SPEAKER", list.length ? "SET SPOTIFY SPEAKER" : "OPEN SPOTIFY ON A SPEAKER", 3500);
@@ -2093,12 +2154,14 @@ class VintageStereoCard extends HTMLElement {
 
   /** True when Spotify should first be moved to `spotify_speaker` before playing. */
   _needsSpeaker() {
-    if (!this._config.spotify_speaker || this._mode !== "spotify" || this._transferring) return false;
-    if (!this._isSpotifyEntity(this._config.entity)) return false;
-    const target = this._spotifySpeakerName(this._config.entity);
-    const a = this._stateObj(this._config.entity)?.attributes || {};
+    if (this._mode !== "spotify" || this._transferring) return false;
+    const spot = this._activeEntityId();
+    if (!this._isSpotifyEntity(spot)) return false;
+    if (!this._config.spotify_speaker && !this._splitSpotify()) return false;
+    const target = this._spotifySpeakerName(spot);
+    const a = this._stateObj(spot)?.attributes || {};
     if (!target) {
-      this._flashMsg("NO SPEAKER", `${this._config.spotify_speaker} NOT FOUND`, 2500);
+      if (this._config.spotify_speaker) this._flashMsg("NO SPEAKER", `${this._config.spotify_speaker} NOT FOUND`, 2500);
       return false;
     }
     this._speakerTarget = target;
@@ -2110,7 +2173,7 @@ class VintageStereoCard extends HTMLElement {
     const target = this._speakerTarget || this._config.spotify_speaker;
     this._transferring = true;
     try {
-      await this._transferTo(this._config.entity, target, FEAT.PLAY);
+      await this._transferTo(this._activeEntityId(), target, FEAT.PLAY);
       fn();
     } finally {
       setTimeout(() => { this._transferring = false; }, 3000);
@@ -2157,6 +2220,10 @@ class VintageStereoCard extends HTMLElement {
       target = list.includes(last) ? last : list.includes(a.source) ? a.source : null;
     }
     if (!target) {
+      // Spotcast can start on speakers the Spotify integration can't see – resume the last list there.
+      let last = null;
+      try { last = JSON.parse(localStorage.getItem(this._storeKey("last_uri")) || "null"); } catch (e) { /* ignore */ }
+      if (this._spotcast() && last?.id) { this._spotcastPlay(last.id, last.title); return; }
       this._flashMsg("NO ACTIVE DEVICE", list.length ? "CHOOSE A SPEAKER" : "START SPOTIFY ON A SPEAKER", 3500);
       return;
     }

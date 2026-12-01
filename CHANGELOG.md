@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- **Spotify and the speaker are separate inputs.** When the main entity is a speaker (WiiM/LinkPlay, Cast …) and a Spotify integration player exists, the INPUT knob gets **SPOTIFY**, which controls the Spotify account and plays on the speaker via Spotify Connect, plus a position named after the speaker, which controls the speaker and its SOURCE knob. New option `device_label` and an AUX indicator.
+- **Spotcast support.** If Spotcast is installed, playlists are started with `spotcast.play_media` (v5) or `spotcast.start` (legacy) when the Spotify integration can't see the speaker. Options: `spotcast_entity`, `spotcast: false`.
+
 ## v1.7.0 – 2026-12-01
 - **Spotify playlists with any main player.** The card finds the Spotify integration by itself (or uses `spotify_entity`) and adds **Spotify** to Memory scan. Picking a playlist moves Spotify to the speaker via Spotify Connect, matched by name against Spotify's device list, and starts it. Spotify-URI presets work the same way.
 - `spotify_speaker` can now be a `media_player` entity (matched by its name) and is chosen with an entity picker in the editor. The main entity is labelled "Main player" in the editor.
