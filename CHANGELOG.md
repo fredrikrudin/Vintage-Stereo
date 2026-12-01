@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.8.0 – 2026-12-01
 - **Zero-config.** `entity` is optional. The Spotify integration is used as the main player if present, otherwise a Sonos room or any player.
 - **Sonos found automatically.** Every Sonos room is added as a SONOS input unless `sonos_entity` is set. Use `sonos_entity: false` to turn it off.
 - **Radio speaker picker.** Without `radio_entity`, the card asks which speaker to use the first time you play radio (a VFD list with the TUNING knob) and remembers the choice. You can change it in ☰ MEMORY → *Radio speaker*.
