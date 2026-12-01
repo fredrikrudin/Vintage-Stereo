@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- **Fix:** controls no longer lock up when a player reports `unknown` or `standby` (seen with LinkPlay). The volume knob is only disabled when the player is `unavailable`.
+- **Rejected commands are shown on the display** (`ERR <COMMAND>` plus the reason) instead of failing silently.
+- New option `debug: true` shows the entity, state and supported features on the display and logs commands in the console.
+
 ## v1.5.0 – 2026-11-30
 - **Design width setting.** `width: auto | wide | narrow`. `wide` forces the full-width receiver design in any column, scaled to fit, and `narrow` forces the stacked design.
 - **FUNCTION knob.** RANDOM, REPEAT and MUTING moved from buttons to one knob (NORMAL / RANDOM / REPEAT / RPT 1 / MUTING). In tuner mode only NORMAL and MUTING are offered.

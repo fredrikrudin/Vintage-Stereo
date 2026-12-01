@@ -861,7 +861,19 @@ class VintageStereoCard extends HTMLElement {
 
   _call(service, data = {}, entityId = this._activeEntityId()) {
     if (!this._hass) return;
-    return this._hass.callService("media_player", service, { entity_id: entityId, ...data });
+    if (this._config.debug) console.info("vintage-stereo-card →", service, entityId, data);
+    let p;
+    try {
+      p = this._hass.callService("media_player", service, { entity_id: entityId, ...data });
+    } catch (err) {
+      p = Promise.reject(err);
+    }
+    // Show rejected commands on the display instead of failing silently.
+    return Promise.resolve(p).catch((err) => {
+      const msg = String(err?.message || err?.code || err || "error");
+      console.warn(`vintage-stereo-card: media_player.${service} on ${entityId} failed:`, err);
+      this._flashMsg(`ERR ${service.replace(/^media_/, "").toUpperCase()}`, msg, 4000);
+    });
   }
 
   _flashMsg(text, sub = null, ms = 1600) {
@@ -1338,6 +1350,7 @@ class VintageStereoCard extends HTMLElement {
       }
     }
 
+    if (c.debug) l2 = `${this._activeEntityId()} · ${state} · F${a.supported_features ?? "-"}`;
     if (this._flash && Date.now() < this._flash.until) {
       l1 = this._flash.text;
       if (this._flash.sub != null) l2 = this._flash.sub;
@@ -1410,7 +1423,8 @@ class VintageStereoCard extends HTMLElement {
       send(v, force);
     };
     k.addEventListener("pointerdown", (ev) => {
-      if (OFF_STATES.includes(this._stateObj()?.state)) return;
+      const stNow = this._stateObj()?.state;
+      if (!stNow || stNow === "unavailable") return;
       k.setPointerCapture(ev.pointerId);
       k.style.cursor = "grabbing";
       last = this._volume(this._stateObj());
@@ -1810,6 +1824,7 @@ class VintageStereoCard extends HTMLElement {
     switch (act) {
       case "power": {
         const f = a.supported_features || 0;
+        if (st?.state === "unavailable") { this._flashMsg("NO SIGNAL", "PLAYER UNAVAILABLE", 2500); break; }
         if (off && f & FEAT.TURN_ON) this._call("turn_on");
         else if (!off && f & FEAT.TURN_OFF) this._call("turn_off");
         else if (radio && off) this._stepPreset(0);

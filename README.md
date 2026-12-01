@@ -115,6 +115,7 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 | `browse` | `true` | Set to `false` to leave the media library out of Memory scan. |
 | `speaker_labels` | – | Renames speakers on the SPEAKERS knob, written as `original name: new name`. For Sonos rooms, use the entity id as the key. |
 | `speakers` | all | Shows only these speakers (original names), in this order. |
+| `debug` | `false` | Shows the active entity, its state and `supported_features` on the display's second line, and logs every command in the browser console. |
 | `show_spectrum` | `true` | Shows the spectrum analyser. |
 | `show_clock` | `true` | Shows a clock in standby. |
 | `tuner_source` | `manual` | `manual`: the TUNER presets come from `presets`. `local`: P1, P2, P3 and the nearest P4 stations based on the home location (Sweden only), followed by any `presets`. |
@@ -131,6 +132,10 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 - The POWER button uses `turn_on`/`turn_off` when the player supports it. Otherwise it toggles play and pause.
 - With `local`, the P4 stations are picked by distance to each station's home town, so near a county border the order can differ from the official coverage area. The streams use `https://http-live.sr.se/<channel>-mp3-192`.
 - The spectrum analyser is decorative. Home Assistant does not expose real audio levels.
+
+## Troubleshooting
+- **Nothing happens when I press a button.** If Home Assistant rejects a command, the display shows `ERR <COMMAND>` together with the reason (for example "does not support this service"). Set `debug: true` to see which entity, state and `supported_features` the card is working with.
+- **LinkPlay / WiiM / Arylic players** work as `entity`. Their source list (Wi-Fi, Bluetooth, Line-in, …) appears under *Favorites / sources* in Memory scan.
 
 ## Demo
 Open `demo/index.html` in a browser to try the card against a simulated Home Assistant.
