@@ -1,6 +1,8 @@
 # Changelog
 
 ## Unreleased
+- **Spotify playlists with any main player.** The card finds the Spotify integration by itself (or uses `spotify_entity`) and adds **Spotify** to Memory scan. Picking a playlist moves Spotify to the speaker via Spotify Connect, matched by name against Spotify's device list, and starts it. Spotify-URI presets work the same way.
+- `spotify_speaker` can now be a `media_player` entity (matched by its name) and is chosen with an entity picker in the editor. The main entity is labelled "Main player" in the editor.
 - **Fix: "does not support action media_play" errors with Spotify.** When Spotify has no active device, the Spotify integration only supports *select source*. The card now checks `supported_features` before every command, so unsupported commands are never sent and the HA log stays clean. Play, next and so on instead wake Spotify on the default speaker (`spotify_speaker`, or the last one chosen on the SPEAKERS knob), refresh the entity right away (`homeassistant.update_entity`), wait until play is possible and then run the command. If nothing can be woken, the display shows `NO ACTIVE DEVICE` or `SPEAKER ASLEEP`.
 
 ## v1.6.0 – 2026-12-01
