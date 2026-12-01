@@ -650,6 +650,7 @@ class VintageStereoCard extends HTMLElement {
     const labels = {
       entity: "Spotify media player",
       radio_entity: "Radio player (speaker that plays the streams)",
+      spotify_speaker: "Default Spotify speaker (name in the Spotify source list)",
       sonos_entity: "Sonos rooms (adds a SONOS input)",
       tuner_source: "Tuner stations",
       local_p4_count: "Number of nearby P4 stations",
@@ -674,6 +675,7 @@ class VintageStereoCard extends HTMLElement {
     return {
       schema: [
         { name: "entity", required: true, selector: { entity: { domain: "media_player" } } },
+        { name: "spotify_speaker", selector: { text: {} } },
         { name: "radio_entity", selector: { entity: { domain: "media_player" } } },
         {
           name: "tuner_source",
@@ -790,6 +792,8 @@ class VintageStereoCard extends HTMLElement {
       computeHelper: (s) =>
         s.name === "radio_entity"
           ? "Optional. Spotify Connect devices usually cannot play radio streams – pick e.g. a Cast, Sonos or VLC player. Add stations under 'presets' in YAML."
+          : s.name === "spotify_speaker"
+          ? "Optional. Spotify playback is moved to this Spotify Connect speaker (for example your LinkPlay/WiiM) before PLAY, presets or Memory scan start music."
           : s.name === "tuner_source"
           ? "Local fills the TUNER presets with P1, P2, P3 and the nearest P4 stations based on your Home Assistant home location (Sweden only). Manual presets are added after them."
           : s.name === "speaker_labels"
@@ -1760,8 +1764,12 @@ class VintageStereoCard extends HTMLElement {
       play: !!ch.can_play,
       load: () => this._browseLevel(ch),
       run: () => {
-        this._call("play_media", { media_content_id: ch.media_content_id, media_content_type: ch.media_content_type });
-        this._flashMsg(ch.title || "", "LOADING...", 1600);
+        const go = () => {
+          this._call("play_media", { media_content_id: ch.media_content_id, media_content_type: ch.media_content_type });
+          this._flashMsg(ch.title || "", "LOADING...", 1600);
+        };
+        if (this._needsSpeaker()) this._withSpeaker(go);
+        else go();
       },
     }));
   }
@@ -1974,6 +1982,7 @@ class VintageStereoCard extends HTMLElement {
       }, entity);
       this._flashMsg(`F${i + 1} ${p.name || p.source || ""}`.trim(), "LOADING...", 1400);
     } else {
+      if (this._needsSpeaker()) { this._withSpeaker(() => this._playPreset(i)); return; }
       const uri = p.uri || p.media_content_id;
       const type = p.media_content_type || p.type || (uri && uri.split(":")[1]) || "playlist";
       try { localStorage.setItem(this._storeKey(`last_${this._mode}`), String(i)); } catch (e) { /* ignore */ }
@@ -1986,7 +1995,38 @@ class VintageStereoCard extends HTMLElement {
    * PLAY: resume if something is loaded; from stop (idle/off with nothing loaded) start the
    * current/last preset, otherwise open Memory scan so something can be chosen.
    */
+  /* ---------------- default Spotify speaker ---------------- */
+
+  /** True when Spotify should first be moved to `spotify_speaker` before playing. */
+  _needsSpeaker() {
+    const target = this._config.spotify_speaker;
+    if (!target || this._mode !== "spotify" || this._transferring) return false;
+    const a = this._stateObj(this._config.entity)?.attributes || {};
+    if (a.source === target) return false;
+    if (!(a.source_list || []).includes(target)) {
+      this._flashMsg("NO SPEAKER", `${target} NOT FOUND`, 2500);
+      return false;
+    }
+    return true;
+  }
+
+  /** Transfer Spotify playback to `spotify_speaker`, then run `fn`. */
+  async _withSpeaker(fn) {
+    const target = this._config.spotify_speaker;
+    this._transferring = true;
+    const labels = this._config.speaker_labels || {};
+    this._flashMsg("SPEAKER", labels[target] || target, 1800);
+    this._selPending = { src: target, t: Date.now() };
+    await this._call("select_source", { source: target }, this._config.entity);
+    await new Promise((r) => setTimeout(r, 1500)); // let Spotify Connect settle
+    try { fn(); } finally { setTimeout(() => { this._transferring = false; }, 3000); }
+  }
+
   _startPlayback(st, a) {
+    if (this._needsSpeaker()) {
+      this._withSpeaker(() => { const s2 = this._stateObj(); this._startPlayback(s2, s2?.attributes || {}); });
+      return;
+    }
     const state = st?.state;
     if (state === "unavailable") { this._flashMsg("NO SIGNAL", "PLAYER UNAVAILABLE", 2500); return; }
     const loaded = !!(a.media_title || a.media_content_id);

@@ -84,6 +84,7 @@ A Home Assistant Lovelace card for **Spotify** and **internet radio**, styled li
 ```yaml
 type: custom:vintage-stereo-card
 entity: media_player.spotify_fredrik      # Spotify integration
+spotify_speaker: WiiM Pro                 # optional: move Spotify to this speaker before playing
 radio_entity: media_player.kok            # speaker that plays the radio streams
 sonos_entity:                             # optional: adds a SONOS input
   - media_player.vardagsrum
@@ -132,6 +133,7 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 | Option | Default | Description |
 |---|---|---|
 | `entity` | **required** | The Spotify `media_player`. Any media player works. |
+| `spotify_speaker` | – | The name of a Spotify Connect speaker, exactly as in the Spotify player's `source_list`. Before PLAY, a preset or a Memory scan item starts music, Spotify playback is moved to this speaker. |
 | `radio_entity` | `entity` | The player used for radio streams. Spotify Connect devices usually **cannot** play streams, so use a Cast, Sonos, VLC or similar player. |
 | `sonos_entity` | – | One Sonos `media_player` or a list of them. Adds a SONOS position to the INPUT knob, and the SPEAKERS knob then picks the room. |
 | `sonos_presets` | Sonos favorites | Preset buttons in Sonos mode. Each one is a favorite name, or `name` + `media_content_id` (+ `media_content_type`). |
@@ -176,6 +178,17 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 - **PLAY does nothing when the player is stopped.** Many players can't resume when nothing is queued. From stop, PLAY starts the last used preset, or opens Memory scan if there are no presets.
 
 - **No radio stations in Memory scan?** Add the **Radio Browser** integration in Home Assistant (Settings → Devices & services). Its stations then show up under *Media library*. Or use `tuner_source: local` for Sveriges Radio.
+
+## Spotify on a LinkPlay / WiiM (or other Spotify Connect) speaker
+1. Add the **Spotify** integration. It requires Spotify Premium and gives you a player such as `media_player.spotify_yourname`.
+2. Play something on the speaker once from the Spotify app, so Spotify lists it. It then appears in the Spotify player's `source_list`.
+3. Configure the card:
+   ```yaml
+   entity: media_player.spotify_yourname
+   spotify_speaker: WiiM Pro          # exact name from source_list
+   radio_entity: media_player.wiim_pro
+   ```
+PLAY, presets and Memory scan now move Spotify to the speaker automatically. If the speaker isn't available, the display shows `NO SPEAKER`.
 
 ## Demo
 Open `demo/index.html` in a browser to try the card against a simulated Home Assistant.
