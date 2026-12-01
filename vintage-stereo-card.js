@@ -638,7 +638,17 @@ function kmBetween(lat1, lon1, lat2, lon2) {
 const SPECTRUM_BARS = 14;
 const PROGRESS_SEGS = 32;
 const OFF_STATES = ["off", "unavailable", "unknown", "standby"];
-const FEAT = { TURN_ON: 128, TURN_OFF: 256 };
+const FEAT = { PAUSE: 1, TURN_ON: 128, TURN_OFF: 256, PLAY_MEDIA: 512, SELECT_SOURCE: 2048, PLAY: 16384 };
+// Feature bit each media_player service needs (MediaPlayerEntityFeature).
+const SERVICE_FEATURE = {
+  media_play: 16384, media_pause: 1, media_play_pause: 16384 | 1, media_stop: 4096,
+  media_next_track: 32, media_previous_track: 16, volume_set: 4, volume_mute: 8,
+  shuffle_set: 32768, repeat_set: 262144, play_media: 512, select_source: 2048,
+  turn_on: 128, turn_off: 256,
+};
+// Commands that may need an inactive Spotify to be woken up (moved to a speaker) first.
+const WAKE_SERVICES = ["media_play", "media_play_pause", "play_media", "media_next_track", "media_previous_track",
+  "shuffle_set", "repeat_set", "volume_set"];
 
 class VintageStereoCard extends HTMLElement {
   static getStubConfig(hass) {
@@ -916,8 +926,19 @@ class VintageStereoCard extends HTMLElement {
   }
   _stateObj(id = this._activeEntityId()) { return this._hass?.states?.[id]; }
 
-  _call(service, data = {}, entityId = this._activeEntityId()) {
-    if (!this._hass) return;
+  _call(service, data = {}, entityId = this._activeEntityId(), opts = {}) {
+    if (!this._hass) return Promise.resolve();
+    // Check the player's supported features first, so unsupported commands never reach HA.
+    const bit = SERVICE_FEATURE[service];
+    const feats = this._hass.states[entityId]?.attributes?.supported_features;
+    if (bit && typeof feats === "number" && feats > 0 && !(feats & bit)) {
+      // (media_play_pause: either PLAY or PAUSE is enough)
+      const canWake = !opts.noWake && (feats & FEAT.SELECT_SOURCE) && WAKE_SERVICES.includes(service);
+      if (canWake) return this._wakeAndRetry(entityId, bit, () => this._call(service, data, entityId, { noWake: true }));
+      if (this._config.debug) console.info("vintage-stereo-card: skipped unsupported", service, entityId, feats);
+      this._flashMsg("NOT SUPPORTED", service.replace(/^media_/, "").replace(/_/g, " ").toUpperCase(), 1800);
+      return Promise.resolve();
+    }
     if (this._config.debug) console.info("vintage-stereo-card →", service, entityId, data);
     let p;
     try {
@@ -1944,7 +1965,11 @@ class VintageStereoCard extends HTMLElement {
     this._flashMsg(this._spkIsSource ? "SOURCE" : "SPEAKERS", opt.label, 1600);
     if (opt.id === this._stateObj()?.attributes?.source) return;
     this._selPending = { src: opt.id, t: Date.now() };
-    this._call("select_source", { source: opt.id });
+    if (!this._spkIsSource) {
+      try { localStorage.setItem(this._storeKey("last_speaker"), opt.id); } catch (e) { /* ignore */ }
+    }
+    const eid = this._activeEntityId();
+    this._call("select_source", { source: opt.id }).then(() => setTimeout(() => this._refresh(eid), 800));
     this._update();
   }
 
@@ -2014,12 +2039,63 @@ class VintageStereoCard extends HTMLElement {
   async _withSpeaker(fn) {
     const target = this._config.spotify_speaker;
     this._transferring = true;
+    try {
+      await this._transferTo(this._config.entity, target, FEAT.PLAY);
+      fn();
+    } finally {
+      setTimeout(() => { this._transferring = false; }, 3000);
+    }
+  }
+
+  /** Ask HA to refresh an entity now (the Spotify integration otherwise polls every ~30 s). */
+  _refresh(entityId) {
+    try {
+      return Promise.resolve(this._hass.callService("homeassistant", "update_entity", { entity_id: entityId })).catch(() => {});
+    } catch (e) { return Promise.resolve(); }
+  }
+
+  /**
+   * Move playback to `target` (select_source), refresh the entity and wait until it
+   * reports `needBit` (e.g. PLAY). Resolves true when ready, false on timeout.
+   */
+  async _transferTo(entityId, target, needBit) {
     const labels = this._config.speaker_labels || {};
-    this._flashMsg("SPEAKER", labels[target] || target, 1800);
+    this._flashMsg("SPEAKER", `${labels[target] || target} …`, 6000);
     this._selPending = { src: target, t: Date.now() };
-    await this._call("select_source", { source: target }, this._config.entity);
-    await new Promise((r) => setTimeout(r, 1500)); // let Spotify Connect settle
-    try { fn(); } finally { setTimeout(() => { this._transferring = false; }, 3000); }
+    await this._call("select_source", { source: target }, entityId, { noWake: true });
+    const t0 = Date.now();
+    let lastRefresh = 0;
+    while (Date.now() - t0 < 7000) {
+      if (Date.now() - lastRefresh > 1500) { lastRefresh = Date.now(); this._refresh(entityId); }
+      await new Promise((r) => setTimeout(r, 400));
+      const f = this._hass.states[entityId]?.attributes?.supported_features || 0;
+      if (!needBit || f & needBit) { this._flashMsg("SPEAKER", labels[target] || target, 1200); return true; }
+    }
+    this._flashMsg("SPEAKER ASLEEP", `${labels[target] || target} DID NOT WAKE`, 3500);
+    return false;
+  }
+
+  /** Spotify has no active device: wake it on the default/last speaker, then retry the command. */
+  async _wakeAndRetry(entityId, needBit, retry) {
+    if (this._waking) return;
+    const a = this._hass.states[entityId]?.attributes || {};
+    const list = a.source_list || [];
+    let target = this._config.spotify_speaker;
+    if (!target || !list.includes(target)) {
+      let last = null;
+      try { last = localStorage.getItem(this._storeKey("last_speaker")); } catch (e) { /* ignore */ }
+      target = list.includes(last) ? last : list.includes(a.source) ? a.source : null;
+    }
+    if (!target) {
+      this._flashMsg("NO ACTIVE DEVICE", list.length ? "CHOOSE A SPEAKER" : "START SPOTIFY ON A SPEAKER", 3500);
+      return;
+    }
+    this._waking = true;
+    try {
+      if (await this._transferTo(entityId, target, needBit)) await retry();
+    } finally {
+      this._waking = false;
+    }
   }
 
   _startPlayback(st, a) {
@@ -2045,6 +2121,9 @@ class VintageStereoCard extends HTMLElement {
       this._playPreset(cur ? cur._i : Math.min(i, list.length - 1));
       return;
     }
+    // Inactive Spotify (only SELECT_SOURCE supported): media_play wakes it on a speaker and resumes.
+    const f = a.supported_features || 0;
+    if (f > 0 && !(f & FEAT.PLAY) && f & FEAT.SELECT_SOURCE) { this._call("media_play"); return; }
     // Nothing queued and no presets: try a plain play, then let the user pick something.
     this._call("media_play");
     this._openBrowser();

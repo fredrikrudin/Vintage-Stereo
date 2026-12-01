@@ -190,6 +190,9 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
    ```
 PLAY, presets and Memory scan now move Spotify to the speaker automatically. If the speaker isn't available, the display shows `NO SPEAKER`.
 
+## Why Spotify sometimes "does not support" play
+When Spotify isn't playing on any device, the Spotify integration only supports choosing a speaker, and it refreshes only about every 30 seconds. The card handles this itself: PLAY first moves Spotify to `spotify_speaker` (or the speaker you last chose on the knob), refreshes the entity and then starts playback. If no speaker can be woken, the display shows `NO ACTIVE DEVICE` or `SPEAKER ASLEEP`.
+
 ## Demo
 Open `demo/index.html` in a browser to try the card against a simulated Home Assistant.
 

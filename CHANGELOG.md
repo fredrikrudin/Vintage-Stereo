@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Fix: "does not support action media_play" errors with Spotify.** When Spotify has no active device, the Spotify integration only supports *select source*. The card now checks `supported_features` before every command, so unsupported commands are never sent and the HA log stays clean. Play, next and so on instead wake Spotify on the default speaker (`spotify_speaker`, or the last one chosen on the SPEAKERS knob), refresh the entity right away (`homeassistant.update_entity`), wait until play is possible and then run the command. If nothing can be woken, the display shows `NO ACTIVE DEVICE` or `SPEAKER ASLEEP`.
+
 ## v1.6.0 – 2026-12-01
 - **Default Spotify speaker.** `spotify_speaker: <name>` moves Spotify playback to that Spotify Connect speaker (for example a LinkPlay/WiiM) before PLAY, presets or Memory scan start music. If the speaker isn't available, the display shows `NO SPEAKER`.
 - **Fix: Sveriges Radio streams.** The retired `http-live.sr.se` streams are replaced with the official `live1.sr.se` streams, using SR's new channel names (for example `p4sth`). New option `sr_quality` (`aac-128` default, `aac-320`, `mp3-96`, `aac-32`). Memory scan also lists P4 Plus, P6, Ekot sänder direkt, P3 Din gata, Sameradion, SR Finska and Radioapans knattekanal.
