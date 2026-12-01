@@ -113,6 +113,7 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 | `input_title` / `speakers_title` | `Input` / `Speakers` | The titles under the selector knobs. |
 | `speaker_mode` | `auto` | `auto`: Spotify players get a SPEAKERS knob (Spotify Connect devices). Other players with at most 10 sources get a SOURCE knob for their inputs, and longer lists (for example favorites) go to Memory scan. `off`: hide the knob. |
 | `source_title` | `Source` | The title of the knob when it shows inputs. |
+| `browse_filter` | `audio` | `audio` hides images, cameras, video and text-to-speech in the media library. `all` shows everything. |
 | `browse` | `true` | Set to `false` to leave the media library out of Memory scan. |
 | `speaker_labels` | – | Renames speakers on the SPEAKERS knob, written as `original name: new name`. For Sonos rooms, use the entity id as the key. |
 | `speakers` | all | Shows only these speakers (original names), in this order. |
@@ -138,6 +139,8 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 - **Nothing happens when I press a button.** If Home Assistant rejects a command, the display shows `ERR <COMMAND>` together with the reason (for example "does not support this service"). Set `debug: true` to see which entity, state and `supported_features` the card is working with.
 - **LinkPlay / WiiM / Arylic players** work as `entity`. Their inputs (Wi-Fi, Line-in, Bluetooth, USB DAC, …) appear on a **SOURCE** knob.
 - **PLAY does nothing when the player is stopped.** Many players can't resume when nothing is queued. From stop, PLAY starts the last used preset, or opens Memory scan if there are no presets.
+
+- **No radio stations in Memory scan?** Add the **Radio Browser** integration in Home Assistant (Settings → Devices & services). Its stations then show up under *Media library*. Or use `tuner_source: local` for Sveriges Radio.
 
 ## Demo
 Open `demo/index.html` in a browser to try the card against a simulated Home Assistant.

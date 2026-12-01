@@ -1607,7 +1607,8 @@ class VintageStereoCard extends HTMLElement {
     const msg = { type: "media_player/browse_media", entity_id: this._activeEntityId() };
     if (node) { msg.media_content_id = node.media_content_id; msg.media_content_type = node.media_content_type; }
     const res = await this._hass.callWS(msg);
-    return (res?.children || []).map((ch) => ({
+    const audioOnly = (this._config.browse_filter || "audio") === "audio";
+    return (res?.children || []).filter((ch) => !audioOnly || this._isAudioNode(ch)).map((ch) => ({
       title: ch.title || ch.media_content_id,
       expand: !!ch.can_expand,
       play: !!ch.can_play,
@@ -1617,6 +1618,20 @@ class VintageStereoCard extends HTMLElement {
         this._flashMsg(ch.title || "", "LOADING...", 1600);
       },
     }));
+  }
+
+  /** Hide things a stereo can't play: images, cameras, video, TTS, uploads. */
+  _isAudioNode(ch) {
+    const id = String(ch.media_content_id || "");
+    const skipSources = ["media-source://image", "media-source://image_upload", "media-source://camera",
+      "media-source://ai_task", "media-source://tts", "media-source://xbox", "media-source://frigate"];
+    if (skipSources.some((p) => id === p || id.startsWith(p + "/"))) return false;
+    const visual = ["image", "video", "movie", "tv_show", "season", "episode", "game"];
+    if (visual.includes(ch.media_class)) return false;
+    if (visual.includes(ch.children_media_class)) return false;
+    const type = String(ch.media_content_type || "");
+    if (/^(image|video)\//.test(type)) return false;
+    return true;
   }
 
   _renderBrowser() {
