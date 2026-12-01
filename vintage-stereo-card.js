@@ -576,10 +576,11 @@ class RotarySelector {
 /* ------------------------------------------------------------------ */
 
 /* ------------------------------------------------------------------ */
-/*  Sveriges Radio stations (streams on http-live.sr.se)               */
+/*  Sveriges Radio stations – official streams on live1.sr.se          */
+/*  (https://om.sverigesradio.se/lankar-till-ljudstrommar-for-alla-kanaler) */
 /* ------------------------------------------------------------------ */
 
-const SR_BASE = "https://http-live.sr.se/";
+const SR_BASE = "https://live1.sr.se/";
 const SR_NATIONAL = [
   { name: "P1", slug: "p1" },
   { name: "P2", slug: "p2" },
@@ -587,41 +588,45 @@ const SR_NATIONAL = [
 ];
 // Local P4 stations with the approximate position of each station's home town.
 const SR_P4 = [
-  { name: "P4 Blekinge", slug: "p4blekinge", lat: 56.16, lon: 15.59 },
-  { name: "P4 Dalarna", slug: "p4dalarna", lat: 60.61, lon: 15.63 },
-  { name: "P4 Gotland", slug: "p4gotland", lat: 57.64, lon: 18.30 },
-  { name: "P4 Gävleborg", slug: "p4gavleborg", lat: 60.67, lon: 17.14 },
-  { name: "P4 Göteborg", slug: "p4goteborg", lat: 57.71, lon: 11.97 },
-  { name: "P4 Halland", slug: "p4halland", lat: 56.67, lon: 12.86 },
-  { name: "P4 Jämtland", slug: "p4jamtland", lat: 63.18, lon: 14.64 },
-  { name: "P4 Jönköping", slug: "p4jonkoping", lat: 57.78, lon: 14.16 },
-  { name: "P4 Kalmar", slug: "p4kalmar", lat: 56.66, lon: 16.36 },
-  { name: "P4 Kristianstad", slug: "p4kristianstad", lat: 56.03, lon: 14.16 },
-  { name: "P4 Kronoberg", slug: "p4kronoberg", lat: 56.88, lon: 14.81 },
-  { name: "P4 Malmöhus", slug: "p4malmo", lat: 55.60, lon: 13.00 },
-  { name: "P4 Norrbotten", slug: "p4norrbotten", lat: 65.58, lon: 22.15 },
-  { name: "P4 Sjuhärad", slug: "p4sjuharad", lat: 57.72, lon: 12.94 },
-  { name: "P4 Skaraborg", slug: "p4skaraborg", lat: 58.39, lon: 13.85 },
-  { name: "P4 Stockholm", slug: "p4stockholm", lat: 59.33, lon: 18.07 },
-  { name: "P4 Sörmland", slug: "p4sormland", lat: 59.37, lon: 16.51 },
-  { name: "P4 Uppland", slug: "p4uppland", lat: 59.86, lon: 17.64 },
-  { name: "P4 Värmland", slug: "p4varmland", lat: 59.40, lon: 13.51 },
+  { name: "P4 Blekinge", slug: "p4blek", lat: 56.16, lon: 15.59 },
+  { name: "P4 Dalarna", slug: "p4dala", lat: 60.61, lon: 15.63 },
+  { name: "P4 Gotland", slug: "p4gotl", lat: 57.64, lon: 18.30 },
+  { name: "P4 Gävleborg", slug: "p4gavl", lat: 60.67, lon: 17.14 },
+  { name: "P4 Göteborg", slug: "p4gbg", lat: 57.71, lon: 11.97 },
+  { name: "P4 Halland", slug: "p4hall", lat: 56.67, lon: 12.86 },
+  { name: "P4 Jämtland", slug: "p4jmtl", lat: 63.18, lon: 14.64 },
+  { name: "P4 Jönköping", slug: "p4jkpg", lat: 57.78, lon: 14.16 },
+  { name: "P4 Kalmar", slug: "p4kalm", lat: 56.66, lon: 16.36 },
+  { name: "P4 Kristianstad", slug: "p4krist", lat: 56.03, lon: 14.16 },
+  { name: "P4 Kronoberg", slug: "p4kron", lat: 56.88, lon: 14.81 },
+  { name: "P4 Malmöhus", slug: "p4malm", lat: 55.60, lon: 13.00 },
+  { name: "P4 Norrbotten", slug: "p4nbtn", lat: 65.58, lon: 22.15 },
+  { name: "P4 Sjuhärad", slug: "p4sju", lat: 57.72, lon: 12.94 },
+  { name: "P4 Skaraborg", slug: "p4skbg", lat: 58.39, lon: 13.85 },
+  { name: "P4 Stockholm", slug: "p4sth", lat: 59.33, lon: 18.07 },
+  { name: "P4 Sörmland", slug: "p4sorm", lat: 59.37, lon: 16.51 },
+  { name: "P4 Uppland", slug: "p4uppl", lat: 59.86, lon: 17.64 },
+  { name: "P4 Värmland", slug: "p4vrml", lat: 59.40, lon: 13.51 },
   { name: "P4 Väst", slug: "p4vast", lat: 58.35, lon: 11.94 },
-  { name: "P4 Västerbotten", slug: "p4vasterbotten", lat: 63.83, lon: 20.26 },
-  { name: "P4 Västernorrland", slug: "p4vasternorrland", lat: 62.39, lon: 17.31 },
-  { name: "P4 Västmanland", slug: "p4vastmanland", lat: 59.61, lon: 16.55 },
-  { name: "P4 Örebro", slug: "p4orebro", lat: 59.27, lon: 15.21 },
-  { name: "P4 Östergötland", slug: "p4ostergotland", lat: 58.41, lon: 15.62 },
+  { name: "P4 Västerbotten", slug: "p4vbtn", lat: 63.83, lon: 20.26 },
+  { name: "P4 Västernorrland", slug: "p4vnrl", lat: 62.39, lon: 17.31 },
+  { name: "P4 Västmanland", slug: "p4vstm", lat: 59.61, lon: 16.55 },
+  { name: "P4 Örebro", slug: "p4oreb", lat: 59.27, lon: 15.21 },
+  { name: "P4 Östergötland", slug: "p4ostg", lat: 58.41, lon: 15.62 },
 ];
 const SR_EXTRA = [
-  { name: "P2 Musik", slug: "p2musik" },
-  { name: "P4 Radiosporten", slug: "p4sport" },
-  { name: "SR Klassiskt", slug: "srklassiskt" },
-  { name: "Din Gata", slug: "dingata" },
-  { name: "SR Sápmi", slug: "srsapmi" },
+  { name: "P4 Plus", slug: "p4plus" },
+  { name: "P6", slug: "p6" },
+  { name: "Ekot sänder direkt", slug: "ekotdirekt" },
+  { name: "P3 Din gata", slug: "dingata" },
+  { name: "Sameradion", slug: "sameradion" },
+  { name: "SR Finska", slug: "finska" },
+  { name: "Radioapans knattekanal", slug: "knattekanalen" },
 ];
-const srUrl = (slug) => `${SR_BASE}${slug}-mp3-192`;
-const srPreset = (st) => ({ name: st.name, url: srUrl(st.slug), media_content_type: "music", sr: true });
+const SR_QUALITIES = ["aac-320", "aac-128", "aac-32", "mp3-96"];
+let SR_QUALITY = "aac-128";
+const srUrl = (slug, q = SR_QUALITY) => `${SR_BASE}${slug}-${SR_QUALITIES.includes(q) ? q : "aac-128"}`;
+const srPreset = (st, q) => ({ name: st.name, url: srUrl(st.slug, q), media_content_type: "music", sr: true });
 
 function kmBetween(lat1, lon1, lat2, lon2) {
   const r = Math.PI / 180;
@@ -648,6 +653,7 @@ class VintageStereoCard extends HTMLElement {
       sonos_entity: "Sonos rooms (adds a SONOS input)",
       tuner_source: "Tuner stations",
       local_p4_count: "Number of nearby P4 stations",
+      sr_quality: "Sveriges Radio stream quality",
       sonos_label: "Name of the Sonos input",
       theme: "Finish",
       brand: "Brand text",
@@ -682,6 +688,20 @@ class VintageStereoCard extends HTMLElement {
           },
         },
         { name: "local_p4_count", selector: { number: { min: 1, max: 6, mode: "box" } } },
+        {
+          name: "sr_quality",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "aac-128", label: "AAC 128 kbps (default)" },
+                { value: "aac-320", label: "AAC 320 kbps" },
+                { value: "mp3-96", label: "MP3 96 kbps (most compatible)" },
+                { value: "aac-32", label: "HE-AAC 32 kbps (low bandwidth)" },
+              ],
+            },
+          },
+        },
         { name: "sonos_entity", selector: { entity: { domain: "media_player", integration: "sonos", multiple: true } } },
         {
           name: "theme",
@@ -864,14 +884,15 @@ class VintageStereoCard extends HTMLElement {
     const lat = Number(c.tuner_latitude ?? this._hass?.config?.latitude ?? 59.33);
     const lon = Number(c.tuner_longitude ?? this._hass?.config?.longitude ?? 18.07);
     const count = Math.max(1, Math.min(6, Number(c.local_p4_count) || 3));
-    const key = `${lat},${lon},${count},${c.manual_presets.length}`;
+    const q = c.sr_quality || "aac-128";
+    const key = `${lat},${lon},${count},${c.manual_presets.length},${q}`;
     if (this._tunerCache?.key === key) return this._tunerCache.list;
     const near = SR_P4
       .map((st) => ({ st, d: kmBetween(lat, lon, st.lat, st.lon) }))
       .sort((x, y) => x.d - y.d)
       .slice(0, count)
-      .map(({ st }) => srPreset(st));
-    const list = [...SR_NATIONAL.map(srPreset), ...near, ...c.manual_presets]
+      .map(({ st }) => srPreset(st, q));
+    const list = [...SR_NATIONAL.map((st) => srPreset(st, q)), ...near, ...c.manual_presets]
       .slice(0, 10)
       .map((p, i) => ({ ...p, _i: i }));
     this._tunerCache = { key, list };
@@ -1709,7 +1730,7 @@ class VintageStereoCard extends HTMLElement {
     }
     if (this._mode === "radio" && (this._config.tuner_source === "local" || this._config.sr_browser)) {
       const playUrl = (st) => () => {
-        this._call("play_media", { media_content_id: srUrl(st.slug), media_content_type: "music" });
+        this._call("play_media", { media_content_id: srUrl(st.slug, this._config.sr_quality), media_content_type: "music" });
         this._flashMsg(st.name, "SVERIGES RADIO", 1600);
       };
       menus.push({

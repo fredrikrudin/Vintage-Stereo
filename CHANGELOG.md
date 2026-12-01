@@ -1,6 +1,7 @@
 # Changelog
 
 ## Unreleased
+- **Fix: Sveriges Radio streams.** The retired `http-live.sr.se` streams are replaced with the official `live1.sr.se` streams, using SR's new channel names (for example `p4sth`). New option `sr_quality` (`aac-128` default, `aac-320`, `mp3-96`, `aac-32`). Memory scan also lists P4 Plus, P6, Ekot sänder direkt, P3 Din gata, Sameradion, SR Finska and Radioapans knattekanal.
 - **Micro card.** `layout: micro` shows only the VFD display. Tap toggles play/pause with a brief color flash. Press and hold (about 0.5 s) opens the full receiver in a popup (`popup_layout: standard | compact`). Close it with ✕, Esc or a click outside.
 
 ## v1.5.2 – 2026-12-01

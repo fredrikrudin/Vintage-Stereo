@@ -58,7 +58,7 @@ A Home Assistant Lovelace card for **Spotify** and **internet radio**, styled li
 - **Compact layout.** `layout: compact` gives roughly half the height: a smaller display, and the INPUT, SPEAKERS, FUNCTION and VOLUME knobs side by side in one row.
 - **Spotify mode.** Play/pause, previous/next, stop, shuffle, repeat and mute. A segmented progress bar shows the position in the track.
 - **Sonos mode.** A third position on the INPUT knob controls one or more Sonos rooms. Your Sonos favorites become preset buttons, and the SPEAKERS knob picks which room to control. Transport, volume, shuffle and repeat work as in Spotify mode.
-- **Local Swedish radio.** With `tuner_source: local` the TUNER presets fill automatically with P1, P2, P3 and the P4 stations closest to your Home Assistant home location, using the Sveriges Radio streams on http-live.sr.se. Any manual presets are added after them. Memory scan in tuner mode also lists every SR channel.
+- **Local Swedish radio.** With `tuner_source: local` the TUNER presets fill automatically with P1, P2, P3 and the P4 stations closest to your Home Assistant home location, using Sveriges Radio's official streams on live1.sr.se. Any manual presets are added after them. Memory scan in tuner mode also lists every SR channel.
 - **Tuner mode.** Up to 10 station presets. A tuning needle slides across the FM or AM scale, and the ⏮ ⏭ buttons step between stations.
 - **Playlist memory.** Optional preset buttons that start Spotify playlists, albums or artists.
 - **Volume knob.** Turn it by dragging in a circle, with the mouse wheel, or with the arrow keys.
@@ -107,21 +107,21 @@ local_p4_count: 3                         # with local: number of nearby P4 stat
 presets:                                  # TUNER buttons (max 10, added after local ones)
   - name: P1
     frequency: 90.2                       # optional, positions the needle
-    url: https://http-live.sr.se/p1-mp3-192
+    url: https://live1.sr.se/p1-aac-128
   - name: P3
     frequency: 99.3
-    url: https://http-live.sr.se/p3-mp3-192
+    url: https://live1.sr.se/p3-aac-128
   - name: P4 Stockholm
     short: P4 STHLM                       # optional, shorter text under the button
     frequency: 103.3
-    url: https://http-live.sr.se/p4stockholm-mp3-192
+    url: https://live1.sr.se/p4sth-aac-128
   - name: Radio Browser station
     media_content_id: media-source://radio_browser/xxxxxxxx
     media_content_type: audio/mpeg
 sonos_presets:                            # optional, otherwise the Sonos favorites are used
   - 80-tal                                # a Sonos favorite name (select_source)
   - name: P3
-    media_content_id: https://http-live.sr.se/p3-mp3-192
+    media_content_id: https://live1.sr.se/p3-aac-128
 spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify mode
   - name: 80s Hits
     uri: spotify:playlist:37i9dQZF1DXb57FjYWz00c
@@ -155,6 +155,7 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 | `show_spectrum` | `true` | Shows the spectrum analyser. |
 | `show_clock` | `true` | Shows a clock in standby. |
 | `tuner_source` | `manual` | `manual`: the TUNER presets come from `presets`. `local`: P1, P2, P3 and the nearest P4 stations based on the home location (Sweden only), followed by any `presets`. |
+| `sr_quality` | `aac-128` | Sveriges Radio stream quality: `aac-128`, `aac-320`, `mp3-96` (most compatible) or `aac-32`. |
 | `local_p4_count` | `3` | The number of nearby P4 stations with `local` (1–6). |
 | `tuner_latitude` / `tuner_longitude` | home location | Overrides the position used to pick P4 stations. |
 | `presets` | – | Radio stations: `name`, `url` (or `media_content_id`), `media_content_type` (default `music`), `frequency`, `band` (`FM`/`AM`/`DAB`), `short`, `info`, `entity` (overrides `radio_entity`). |
@@ -166,7 +167,7 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 - All names can also be set in the visual editor.
 - The card remembers the selected mode and the last radio station in the browser.
 - The POWER button uses `turn_on`/`turn_off` when the player supports it. Otherwise it toggles play and pause.
-- With `local`, the P4 stations are picked by distance to each station's home town, so near a county border the order can differ from the official coverage area. The streams use `https://http-live.sr.se/<channel>-mp3-192`.
+- With `local`, the P4 stations are picked by distance to each station's home town, so near a county border the order can differ from the official coverage area. The streams use `https://live1.sr.se/<channel>-<quality>`, following [Sveriges Radio's official list](https://om.sverigesradio.se/lankar-till-ljudstrommar-for-alla-kanaler).
 - The spectrum analyser is decorative. Home Assistant does not expose real audio levels.
 
 ## Troubleshooting
