@@ -33,6 +33,7 @@ A Home Assistant Lovelace card for **Spotify** and **internet radio**, styled li
 - **Spectrum analyser.** A decorative analyser with peak hold that moves while music is playing.
 - **Four finishes:** `technics` (black with a blue display), `onkyo` (black and gold with an amber display), `silver` and `champagne`.
 - **Design width setting.** `width: wide` keeps the full-width receiver look even in a narrow dashboard column.
+- **Micro card.** `layout: micro` shows only the display. Tap to play or pause (the display briefly changes color), and press and hold to open the full receiver in a popup with source, volume, presets and everything else.
 - **Responsive layout.** The card works in both wide and narrow columns and has a basic visual editor.
 - **No dependencies.** It is a single JavaScript file.
 
@@ -57,7 +58,7 @@ sonos_entity:                             # optional: adds a SONOS input
   - media_player.kok_sonos
 theme: technics                           # technics | onkyo | silver | champagne
 transport_style: cassette                 # cassette | buttons
-layout: standard                          # standard | compact
+layout: standard                          # standard | compact | micro
 width: auto                               # auto | wide | narrow
 brand: Vintage
 model: VS-880
@@ -105,7 +106,8 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 | `sonos_max_favorites` | `8` | The number of favorites shown as buttons when `sonos_presets` is not set (max 10). |
 | `theme` | `technics` | The finish: `technics`, `onkyo`, `silver` or `champagne`. |
 | `width` | `auto` | `auto`: the design follows the card width, so narrow columns get the stacked design. `wide`: always the full-width receiver design, scaled down to fit the card. `narrow`: always the stacked design, scaled to fill the card. |
-| `layout` | `standard` | `compact` gives about half the height, with all knobs in one row and a smaller display. |
+| `layout` | `standard` | `compact` gives about half the height, with all knobs in one row and a smaller display. `micro` shows the display only: tap to play/pause, hold for the full receiver in a popup. |
+| `popup_layout` | `standard` | The layout of the popup opened from the micro card (`standard` or `compact`). |
 | `function_title` | `Function` | The title under the FUNCTION knob. |
 | `transport_style` | `cassette` | `cassette` gives tape-deck piano keys and `buttons` gives the small receiver buttons. |
 | `brand` / `model` | `Vintage` / `VS-880` | The text on the front panel. |

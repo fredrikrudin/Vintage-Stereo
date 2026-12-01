@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Micro card.** `layout: micro` shows only the VFD display. Tap toggles play/pause with a brief color flash. Press and hold (about 0.5 s) opens the full receiver in a popup (`popup_layout: standard | compact`). Close it with ✕, Esc or a click outside.
+
 ## v1.5.2 – 2026-12-01
 - **Memory scan shows only audio.** Images, AI-generated images, cameras, video, uploads and text-to-speech are hidden from the media library. Set `browse_filter: all` to show everything.
 - **SOURCE knob.** Players whose source list holds inputs (LinkPlay/WiiM: Wi-Fi, Line-in, Bluetooth, USB DAC …) get a SOURCE knob that selects the input. SPEAKERS is used only for Spotify Connect devices. New option `source_title`.

@@ -159,7 +159,7 @@ tr.onclick = () => { transport = transport === "cassette" ? "buttons" : "cassett
 tb.appendChild(tr);
 const lb = document.createElement("button");
 lb.textContent = "layout: " + layout;
-lb.onclick = () => { layout = layout === "compact" ? "standard" : "compact"; lb.textContent = "layout: " + layout; listeners.clear(); mount(); };
+lb.onclick = () => { layout = { standard: "compact", compact: "micro", micro: "standard" }[layout]; lb.textContent = "layout: " + layout; listeners.clear(); mount(); };
 tb.appendChild(lb);
 const wb = document.createElement("button");
 wb.textContent = "width: " + width;

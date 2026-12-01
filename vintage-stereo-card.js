@@ -210,6 +210,20 @@ ha-card { display:block; contain:inline-size; min-width:0;
 .compact .br-list { min-height:120px; }
 .compact .jog { width:84px; height:84px; }
 
+/* --- micro layout (display only) --------------------------------- */
+.unit.micro { padding:6px; }
+.micro .head, .micro .controls, .micro .footer, .micro .power-col, .micro .knob-col { display:none !important; }
+.micro .main { padding:0; grid-template-columns:1fr; grid-template-areas:"vfd"; }
+.micro .vfd { -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; touch-action:manipulation;
+  transition:color .25s, box-shadow .25s, transform .08s; }
+.micro .vfd.hold { transform:scale(.985); }
+.micro .vfd.flash { color:var(--vfd2); animation:vs-flash .38s ease-out; }
+@keyframes vs-flash {
+  0% { box-shadow:inset 0 2px 6px rgba(0,0,0,.9), 0 0 0 1px var(--vfd2), 0 0 18px var(--vfd2); }
+  100% { box-shadow:inset 0 2px 6px rgba(0,0,0,.9), inset 0 0 0 1px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.12); }
+}
+.micro .vfd.flash .ind .alt, .micro .vfd.flash .bar .peak { color:var(--vfd); }
+
 /* --- memory scan browser popup ----------------------------------- */
 .browser { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; gap:10px; padding:14px 16px 12px;
   background:
@@ -716,6 +730,7 @@ class VintageStereoCard extends HTMLElement {
               options: [
                 { value: "standard", label: "Standard" },
                 { value: "compact", label: "Compact (half height)" },
+                { value: "micro", label: "Micro (display only – tap play/pause, hold for controls)" },
               ],
             },
           },
@@ -789,6 +804,7 @@ class VintageStereoCard extends HTMLElement {
       transport_style: "cassette",
       show_clock: true,
       ...config,
+      _raw: config,
       manual_presets: norm(config.presets, "radio"),
       spotify_presets: norm(config.spotify_presets, "spotify"),
       sonos_presets: (Array.isArray(config.sonos_presets) ? config.sonos_presets : []).slice(0, 10)
@@ -815,8 +831,12 @@ class VintageStereoCard extends HTMLElement {
     this._update();
   }
 
-  getCardSize() { return 6; }
-  getGridOptions() { return { columns: 12, min_columns: 6, rows: "auto" }; }
+  getCardSize() { return this._config?.layout === "micro" ? 2 : this._config?.layout === "compact" ? 4 : 6; }
+  getGridOptions() {
+    return this._config?.layout === "micro"
+      ? { columns: 6, min_columns: 3, rows: "auto" }
+      : { columns: 12, min_columns: 6, rows: "auto" };
+  }
 
   connectedCallback() {
     if (this._config && !this._built) this._build();
@@ -827,6 +847,9 @@ class VintageStereoCard extends HTMLElement {
 
   disconnectedCallback() {
     this._ro?.disconnect();
+    this._popupHost?.remove();
+    this._popupHost = null;
+    this._popupCard = null;
     clearInterval(this._tick);
     this._stopSpectrum();
   }
@@ -948,7 +971,7 @@ class VintageStereoCard extends HTMLElement {
     if (!this._config) return;
     const c = this._config;
     const presets = this._presetList();
-    const compact = c.layout === "compact";
+    const compact = c.layout === "compact" || c.layout === "micro";
     const volKnob = `
             <div class="knob-col">
               <div class="knob-wrap" tabindex="0" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100">
@@ -964,7 +987,7 @@ class VintageStereoCard extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style>${STYLE}</style>
       <ha-card>
-        <div class="unit theme-${["technics", "onkyo", "silver", "champagne"].includes(c.theme) ? c.theme : "technics"}${compact ? " compact" : ""}">
+        <div class="unit theme-${["technics", "onkyo", "silver", "champagne"].includes(c.theme) ? c.theme : "technics"}${compact ? " compact" : ""}${c.layout === "micro" ? " micro" : ""}">
           <div class="head">
             <div class="brand"></div>
             <div class="model"><span>Quartz Synthesizer Stereo Receiver</span><b></b></div>
@@ -1111,8 +1134,12 @@ class VintageStereoCard extends HTMLElement {
     this._bindKnob();
     this._bindBrowser();
     this._applyWidth();
-    $(".texts").addEventListener("click", () => this._openBrowser());
-    $(".texts").style.cursor = "pointer";
+    if (c.layout === "micro") {
+      this._bindMicro($(".vfd"));
+    } else {
+      $(".texts").addEventListener("click", () => this._openBrowser());
+      $(".texts").style.cursor = "pointer";
+    }
     this._inSel = new RotarySelector($('[data-el="in-sel"]'), c.input_title || "Input", (i) => {
       const id = this._inSel.options[i]?.id;
       if (id && id !== this._mode) this._setMode(id);
@@ -1148,6 +1175,95 @@ class VintageStereoCard extends HTMLElement {
     this._ro = new ResizeObserver(fit);
     this._ro.observe(card);
     fit();
+  }
+
+  /* ---------------- micro card ---------------- */
+
+  _bindMicro(vfd) {
+    vfd.style.cursor = "pointer";
+    vfd.setAttribute("role", "button");
+    vfd.setAttribute("tabindex", "0");
+    vfd.title = "Tap: play / pause · Hold: controls";
+    let timer = null, start = null, long = false;
+    const cancel = () => { clearTimeout(timer); timer = null; start = null; };
+    vfd.addEventListener("pointerdown", (ev) => {
+      if (ev.button > 0) return;
+      start = { x: ev.clientX, y: ev.clientY };
+      long = false;
+      vfd.classList.add("hold");
+      timer = setTimeout(() => {
+        long = true;
+        vfd.classList.remove("hold");
+        navigator.vibrate?.(15);
+        this._openPopup();
+      }, 550);
+    });
+    vfd.addEventListener("pointermove", (ev) => {
+      if (start && Math.hypot(ev.clientX - start.x, ev.clientY - start.y) > 10) { cancel(); vfd.classList.remove("hold"); }
+    });
+    vfd.addEventListener("pointerup", () => {
+      vfd.classList.remove("hold");
+      if (!start) return;
+      const wasLong = long;
+      cancel();
+      if (!wasLong) this._microTap(vfd);
+    });
+    vfd.addEventListener("pointercancel", () => { cancel(); vfd.classList.remove("hold"); });
+    vfd.addEventListener("contextmenu", (ev) => ev.preventDefault());
+    vfd.addEventListener("keydown", (ev) => {
+      if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); this._microTap(vfd); }
+      else if (ev.key === "ContextMenu" || (ev.key === "Enter" && ev.shiftKey)) { ev.preventDefault(); this._openPopup(); }
+    });
+  }
+
+  _microTap(vfd) {
+    vfd.classList.remove("flash");
+    void vfd.offsetWidth; // restart the animation
+    vfd.classList.add("flash");
+    clearTimeout(this._flashCls);
+    this._flashCls = setTimeout(() => vfd.classList.remove("flash"), 380);
+    const st = this._stateObj();
+    if (st?.state === "playing") this._call("media_pause");
+    else this._startPlayback(st, st?.attributes || {});
+  }
+
+  /** Long press on the micro card: the full receiver in a popup over the page. */
+  _openPopup() {
+    if (this._popupHost) return;
+    const host = document.createElement("div");
+    const root = host.attachShadow({ mode: "open" });
+    root.innerHTML = `
+      <style>
+        .backdrop { position:fixed; inset:0; z-index:9999; display:flex; align-items:center; justify-content:center;
+          padding:16px; background:rgba(0,0,0,.62); backdrop-filter:blur(3px); animation:in .18s ease-out; }
+        @keyframes in { from { opacity:0; } to { opacity:1; } }
+        .sheet { position:relative; width:min(var(--w), 100%); max-height:100%; overflow:auto; border-radius:12px;
+          box-shadow:0 20px 60px rgba(0,0,0,.6); }
+        .x { position:fixed; top:14px; right:14px; z-index:10; width:36px; height:36px; border-radius:50%; border:0; cursor:pointer;
+          background:rgba(255,255,255,.14); color:#eee; font:18px/36px sans-serif; }
+      </style>
+      <div class="backdrop"><button class="x" title="Close">✕</button><div class="sheet"></div></div>`;
+    const pl = this._config.popup_layout || "standard";
+    root.querySelector(".sheet").style.setProperty("--w", pl === "compact" ? "620px" : "940px");
+    const card = document.createElement("vintage-stereo-card");
+    const { layout, popup_layout, ...rest } = this._config._raw || {};
+    card.setConfig({ ...rest, layout: pl === "compact" ? "compact" : "standard" });
+    root.querySelector(".sheet").appendChild(card);
+    card.hass = this._hass;
+    const close = () => {
+      document.removeEventListener("keydown", onKey);
+      host.remove();
+      this._popupHost = null;
+      this._popupCard = null;
+      this._update();
+    };
+    const onKey = (ev) => { if (ev.key === "Escape") close(); };
+    root.querySelector(".backdrop").addEventListener("click", (ev) => { if (ev.target === ev.currentTarget) close(); });
+    root.querySelector(".x").addEventListener("click", close);
+    document.addEventListener("keydown", onKey);
+    document.body.appendChild(host);
+    this._popupHost = host;
+    this._popupCard = card;
   }
 
   _renderPresets() {
@@ -1234,6 +1350,15 @@ class VintageStereoCard extends HTMLElement {
 
   _update(fromTick = false) {
     if (!this._built || !this._hass) return;
+    if (this._config.layout === "micro") {
+      try {
+        const m = localStorage.getItem(this._storeKey("mode"));
+        if ((m === "radio" && this._config.presets.length) || (m === "sonos" && this._config.sonos.length) || m === "spotify") {
+          if (m !== this._mode) { this._mode = m; this._scaleMode = null; }
+        }
+      } catch (e) { /* ignore */ }
+      if (this._popupCard) this._popupCard.hass = this._hass;
+    }
     const c = this._config;
     const radio = this._mode === "radio";
     if (this._presetMode !== this._presetKey()) this._renderPresets();
