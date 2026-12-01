@@ -443,12 +443,19 @@ class RotarySelector {
         </div>
       </div>
       <div class="knob-label"></div>`;
-    host.querySelector(".knob-label").textContent = String(title).toUpperCase();
+    this.titleEl = host.querySelector(".knob-label");
+    this.setTitle(title);
     host.querySelector(".rsel-wrap").setAttribute("aria-label", title);
     this.pos = host.querySelector(".rsel-pos");
     this.knob = host.querySelector(".rsel-knob");
     this.pointer = host.querySelector(".rsel-pointer");
     this._bind(host.querySelector(".rsel-wrap"));
+  }
+
+  setTitle(title) {
+    const t = String(title).toUpperCase();
+    if (this.titleEl.textContent !== t) this.titleEl.textContent = t;
+    this.host.querySelector(".rsel-wrap").setAttribute("aria-label", title);
   }
 
   setOptions(opts) {
@@ -640,6 +647,7 @@ class VintageStereoCard extends HTMLElement {
       tuner_label: "Name of the tuner input",
       input_title: "Title of the input knob",
       speakers_title: "Title of the speaker knob",
+      source_title: "Title of the source knob",
       speaker_labels: "Speaker names (original: new name)",
       speaker_mode: "Speaker knob",
     };
@@ -685,6 +693,7 @@ class VintageStereoCard extends HTMLElement {
           { name: "sonos_label", selector: { text: {} } },
           { name: "input_title", selector: { text: {} } },
           { name: "speakers_title", selector: { text: {} } },
+          { name: "source_title", selector: { text: {} } },
         ] },
         {
           name: "width",
@@ -1277,10 +1286,13 @@ class VintageStereoCard extends HTMLElement {
       const rooms = c.sonos.map((id) => ({
         id, label: labels[id] || this._hass.states[id]?.attributes?.friendly_name || id,
       }));
+      this._spkSel.setTitle(c.speakers_title || "Speakers");
       this._spkSel.setOptions(rooms);
       this._spkSel.setValue(rooms.findIndex((o) => o.id === this._sonosRoom()), off);
     } else {
       const spk = this._speakerList(a).map((src) => ({ id: src, label: labels[src] || src }));
+      this._spkIsSource = !this._sourcesAreSpeakers(a);
+      this._spkSel.setTitle(this._spkIsSource ? c.source_title || "Source" : c.speakers_title || "Speakers");
       this._spkSel.setOptions(spk);
       const pend = this._selPending;
       if (pend && (a.source === pend.src || Date.now() - pend.t > 4000)) this._selPending = null;
@@ -1531,12 +1543,15 @@ class VintageStereoCard extends HTMLElement {
     return isSpotify && n <= 10;
   }
 
+  /** Entries for the SPEAKERS / SOURCE knob: Spotify Connect speakers, or the player's inputs. */
   _speakerList(a) {
     const list = Array.isArray(a?.source_list) ? a.source_list : [];
     const only = this._config.speakers;
     if (Array.isArray(only) && only.length) return only.filter((s) => list.includes(s));
     if ((this._config.speaker_mode || "auto") === "off") return [];
-    return this._sourcesAreSpeakers(a) ? list : [];
+    if (this._sourcesAreSpeakers(a)) return list;
+    // Device inputs (Wi-Fi, Line-in, Bluetooth …) go on the knob as SOURCE when there are few of them.
+    return list.length <= 10 ? list : [];
   }
 
   /* ---------------- memory scan browser ---------------- */
@@ -1757,7 +1772,7 @@ class VintageStereoCard extends HTMLElement {
       this._flashMsg("SONOS ROOM", opt.label, 1600);
       return;
     }
-    this._flashMsg("SPEAKERS", opt.label, 1600);
+    this._flashMsg(this._spkIsSource ? "SOURCE" : "SPEAKERS", opt.label, 1600);
     if (opt.id === this._stateObj()?.attributes?.source) return;
     this._selPending = { src: opt.id, t: Date.now() };
     this._call("select_source", { source: opt.id });
@@ -1800,9 +1815,39 @@ class VintageStereoCard extends HTMLElement {
     } else {
       const uri = p.uri || p.media_content_id;
       const type = p.media_content_type || p.type || (uri && uri.split(":")[1]) || "playlist";
+      try { localStorage.setItem(this._storeKey(`last_${this._mode}`), String(i)); } catch (e) { /* ignore */ }
       this._call("play_media", { media_content_id: uri, media_content_type: type }, p.entity || this._config.entity);
       this._flashMsg(`M${i + 1} ${p.name || ""}`.trim(), "LOADING...", 1400);
     }
+  }
+
+  /**
+   * PLAY: resume if something is loaded; from stop (idle/off with nothing loaded) start the
+   * current/last preset, otherwise open Memory scan so something can be chosen.
+   */
+  _startPlayback(st, a) {
+    const state = st?.state;
+    if (state === "unavailable") { this._flashMsg("NO SIGNAL", "PLAYER UNAVAILABLE", 2500); return; }
+    const loaded = !!(a.media_title || a.media_content_id);
+    if (state === "paused" || (loaded && state !== "off" && state !== "idle")) { this._call("media_play"); return; }
+    if (this._mode === "radio" && this._config.presets.length) {
+      const cur = this._currentRadioPreset();
+      this._playPreset(cur ? cur._i : 0);
+      return;
+    }
+    if (loaded && state === "idle") { this._call("media_play"); return; }
+    const list = this._presetList();
+    if (list.length) {
+      let i = 0;
+      try { i = Number(localStorage.getItem(this._storeKey(`last_${this._mode}`))) || 0; } catch (e) { /* ignore */ }
+      const cur = this._mode === "sonos" ? this._currentSonosPreset() : null;
+      this._playPreset(cur ? cur._i : Math.min(i, list.length - 1));
+      return;
+    }
+    // Nothing queued and no presets: try a plain play, then let the user pick something.
+    this._call("media_play");
+    this._openBrowser();
+    this._flashMsg("SELECT MUSIC", "NOTHING QUEUED", 2500);
   }
 
   _stepPreset(dir) {
@@ -1834,17 +1879,12 @@ class VintageStereoCard extends HTMLElement {
       case "mode-spotify": this._setMode("spotify"); break;
       case "mode-radio": this._setMode("radio"); break;
       case "playpause":
-        if (radio && (off || st?.state === "idle") && this._config.presets.length) {
-          const cur = this._currentRadioPreset();
-          this._playPreset(cur ? cur._i : 0);
-        } else this._call("media_play_pause");
+        if (st?.state === "playing") this._call("media_pause");
+        else this._startPlayback(st, a);
         break;
       case "stop": this._call("media_stop"); break;
       case "play":
-        if (radio && (off || st?.state === "idle") && this._config.presets.length) {
-          const cur = this._currentRadioPreset();
-          this._playPreset(cur ? cur._i : 0);
-        } else this._call("media_play");
+        this._startPlayback(st, a);
         break;
       case "pause": // like a tape deck: pressing PAUSE again releases it
         this._call(st?.state === "paused" ? "media_play" : "media_pause");

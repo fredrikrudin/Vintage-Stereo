@@ -111,7 +111,8 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 | `brand` / `model` | `Vintage` / `VS-880` | The text on the front panel. |
 | `spotify_label` / `tuner_label` / `sonos_label` | `Spotify` / `Tuner` / `Sonos` | The names of the positions on the INPUT knob. |
 | `input_title` / `speakers_title` | `Input` / `Speakers` | The titles under the selector knobs. |
-| `speaker_mode` | `auto` | `auto`: the SPEAKERS knob shows the source list only for Spotify integration players with at most 10 sources (Spotify Connect devices). `source`: always use the source list. `off`: hide the knob. For other players the source list (often favorites or playlists) appears in Memory scan instead. |
+| `speaker_mode` | `auto` | `auto`: Spotify players get a SPEAKERS knob (Spotify Connect devices). Other players with at most 10 sources get a SOURCE knob for their inputs, and longer lists (for example favorites) go to Memory scan. `off`: hide the knob. |
+| `source_title` | `Source` | The title of the knob when it shows inputs. |
 | `browse` | `true` | Set to `false` to leave the media library out of Memory scan. |
 | `speaker_labels` | – | Renames speakers on the SPEAKERS knob, written as `original name: new name`. For Sonos rooms, use the entity id as the key. |
 | `speakers` | all | Shows only these speakers (original names), in this order. |
@@ -135,7 +136,8 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 
 ## Troubleshooting
 - **Nothing happens when I press a button.** If Home Assistant rejects a command, the display shows `ERR <COMMAND>` together with the reason (for example "does not support this service"). Set `debug: true` to see which entity, state and `supported_features` the card is working with.
-- **LinkPlay / WiiM / Arylic players** work as `entity`. Their source list (Wi-Fi, Bluetooth, Line-in, …) appears under *Favorites / sources* in Memory scan.
+- **LinkPlay / WiiM / Arylic players** work as `entity`. Their inputs (Wi-Fi, Line-in, Bluetooth, USB DAC, …) appear on a **SOURCE** knob.
+- **PLAY does nothing when the player is stopped.** Many players can't resume when nothing is queued. From stop, PLAY starts the last used preset, or opens Memory scan if there are no presets.
 
 ## Demo
 Open `demo/index.html` in a browser to try the card against a simulated Home Assistant.

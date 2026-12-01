@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+- **SOURCE knob.** Players whose source list holds inputs (LinkPlay/WiiM: Wi-Fi, Line-in, Bluetooth, USB DAC …) get a SOURCE knob that selects the input. SPEAKERS is used only for Spotify Connect devices. New option `source_title`.
+- **PLAY from stop.** When the player is idle with nothing queued, PLAY starts the last used preset, or opens Memory scan if there are no presets, instead of doing nothing.
+
 ## v1.5.1 – 2026-12-01
 - **Fix:** controls no longer lock up when a player reports `unknown` or `standby` (seen with LinkPlay). The volume knob is only disabled when the player is `unavailable`.
 - **Rejected commands are shown on the display** (`ERR <COMMAND>` plus the reason) instead of failing silently.
