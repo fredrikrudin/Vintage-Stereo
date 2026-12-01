@@ -81,6 +81,18 @@ A Home Assistant Lovelace card for **Spotify** and **internet radio**, styled li
 
 ## Configuration
 
+The minimal card needs no options at all:
+
+```yaml
+type: custom:vintage-stereo-card
+```
+
+- **Spotify:** if the Spotify integration is installed, it becomes the main player.
+- **Sonos:** all Sonos rooms are found and added as a SONOS input.
+- **Radio:** the first time you play radio, the card asks which speaker to use. Change it later in ☰ MEMORY → *Radio speaker*.
+
+Everything can still be set explicitly:
+
 ```yaml
 type: custom:vintage-stereo-card
 entity: media_player.spotify_fredrik      # Spotify integration
@@ -132,11 +144,11 @@ spotify_presets:                          # PLAYLIST MEMORY buttons in Spotify m
 
 | Option | Default | Description |
 |---|---|---|
-| `entity` | **required** | The Spotify `media_player`. Any media player works. |
+| `entity` | auto | The main player. Defaults to the Spotify integration, then a Sonos room, then any player. |
 | `spotify_entity` | auto | The Spotify integration's player. Found automatically and adds **Spotify** (your playlists) to Memory scan. |
 | `spotify_speaker` | main player's name | The Spotify Connect speaker to play on: a device name from Spotify's `source_list`, or a `media_player` entity matched by its name. |
-| `radio_entity` | `entity` | The player used for radio streams. Spotify Connect devices usually **cannot** play streams, so use a Cast, Sonos, VLC or similar player. |
-| `sonos_entity` | – | One Sonos `media_player` or a list of them. Adds a SONOS position to the INPUT knob, and the SPEAKERS knob then picks the room. |
+| `radio_entity` | asked | The player for radio streams. If not set, the card asks the first time you play radio and remembers the choice (per browser). If the main player isn't Spotify, it is used. |
+| `sonos_entity` | auto | One Sonos `media_player`, a list of them, or `false` to turn Sonos off. By default every Sonos room in Home Assistant is used. |
 | `sonos_presets` | Sonos favorites | Preset buttons in Sonos mode. Each one is a favorite name, or `name` + `media_content_id` (+ `media_content_type`). |
 | `sonos_max_favorites` | `8` | The number of favorites shown as buttons when `sonos_presets` is not set (max 10). |
 | `theme` | `technics` | The finish: `technics`, `onkyo`, `silver` or `champagne`. |

@@ -651,18 +651,18 @@ const WAKE_SERVICES = ["media_play", "media_play_pause", "play_media", "media_ne
   "shuffle_set", "repeat_set", "volume_set"];
 
 class VintageStereoCard extends HTMLElement {
-  static getStubConfig(hass) {
-    const ids = Object.keys(hass?.states || {}).filter((e) => e.startsWith("media_player."));
-    return { entity: ids.find((e) => e.includes("spotify")) || ids[0] || "media_player.spotify", theme: "technics" };
+  static getStubConfig() {
+    // Everything is detected automatically: Spotify (main), Sonos rooms, and the radio speaker is asked for.
+    return { theme: "technics", tuner_source: "local" };
   }
 
   static getConfigForm() {
     const labels = {
-      entity: "Main player (Spotify, WiiM/LinkPlay, Sonos, Cast …)",
+      entity: "Main player (optional – Spotify is used automatically)",
       spotify_entity: "Spotify account (Spotify integration player)",
       radio_entity: "Radio player (speaker that plays the streams)",
       spotify_speaker: "Spotify Connect speaker to play on",
-      sonos_entity: "Sonos rooms (adds a SONOS input)",
+      sonos_entity: "Sonos rooms (optional – found automatically)",
       tuner_source: "Tuner stations",
       local_p4_count: "Number of nearby P4 stations",
       sr_quality: "Sveriges Radio stream quality",
@@ -686,7 +686,7 @@ class VintageStereoCard extends HTMLElement {
     };
     return {
       schema: [
-        { name: "entity", required: true, selector: { entity: { domain: "media_player" } } },
+        { name: "entity", selector: { entity: { domain: "media_player" } } },
         { name: "spotify_entity", selector: { entity: { domain: "media_player", integration: "spotify" } } },
         { name: "spotify_speaker", selector: { entity: { domain: "media_player" } } },
         { name: "radio_entity", selector: { entity: { domain: "media_player" } } },
@@ -805,7 +805,7 @@ class VintageStereoCard extends HTMLElement {
       computeLabel: (s) => labels[s.name] ?? s.name,
       computeHelper: (s) =>
         s.name === "radio_entity"
-          ? "Optional. Spotify Connect devices usually cannot play radio streams – pick e.g. a Cast, Sonos or VLC player. Add stations under 'presets' in YAML."
+          ? "Optional. If empty, the card asks which speaker to use the first time you play radio (change it later in ☰ MEMORY → Radio speaker)."
           : s.name === "spotify_speaker"
           ? "Optional. Spotify is moved to this speaker before playing. Matched by name against Spotify's device list; if empty, the main player's name is used."
           : s.name === "spotify_entity"
@@ -830,7 +830,8 @@ class VintageStereoCard extends HTMLElement {
   }
 
   setConfig(config) {
-    if (!config || !config.entity) throw new Error("vintage-stereo-card: 'entity' (a media_player) is required");
+    if (!config) throw new Error("vintage-stereo-card: invalid configuration");
+    this._keyBase = config.entity || "auto";
     const norm = (list, kind) =>
       (Array.isArray(list) ? list : []).slice(0, 10).map((p, i) => {
         if (typeof p === "string") p = kind === "radio" ? { url: p } : { uri: p };
@@ -849,9 +850,14 @@ class VintageStereoCard extends HTMLElement {
       spotify_presets: norm(config.spotify_presets, "spotify"),
       sonos_presets: (Array.isArray(config.sonos_presets) ? config.sonos_presets : []).slice(0, 10)
         .map((p, i) => ({ ...(typeof p === "string" ? { source: p } : p), _i: i })),
-      sonos: [config.sonos_entity, ...(Array.isArray(config.sonos_entities) ? config.sonos_entities : [])]
-        .flat().filter((e, i, arr) => typeof e === "string" && e && arr.indexOf(e) === i),
+      sonos_cfg: config.sonos_entity === false ? false
+        : [config.sonos_entity, ...(Array.isArray(config.sonos_entities) ? config.sonos_entities : [])]
+          .flat().filter((e, i, arr) => typeof e === "string" && e && arr.indexOf(e) === i),
     };
+    // Main entity and Sonos rooms are resolved from Home Assistant when not configured.
+    const userEntity = config.entity;
+    Object.defineProperty(this._config, "entity", { get: () => userEntity || this._autoMainEntity(), enumerable: false });
+    Object.defineProperty(this._config, "sonos", { get: () => this._sonosList(), enumerable: false });
     try {
       const saved = localStorage.getItem(this._storeKey("mode"));
       if (["radio", "spotify", "sonos", "device"].includes(saved)) this._mode = saved;
@@ -860,7 +866,6 @@ class VintageStereoCard extends HTMLElement {
     Object.defineProperty(this._config, "presets", { get: () => this._tunerPresets(), enumerable: false });
     this._tunerCache = null;
     if (this._mode === "radio" && !this._config.presets.length) this._mode = "spotify";
-    if (this._mode === "sonos" && !this._config.sonos.length) this._mode = "spotify";
     this._built = false;
     if (this.isConnected) this._build();
   }
@@ -896,7 +901,7 @@ class VintageStereoCard extends HTMLElement {
 
   /* ---------------- helpers ---------------- */
 
-  _storeKey(k) { return `vintage-stereo:${this._config?.entity}:${k}`; }
+  _storeKey(k) { return `vintage-stereo:${this._keyBase}:${k}`; }
 
   _tunerPresets() {
     const c = this._config;
@@ -927,6 +932,82 @@ class VintageStereoCard extends HTMLElement {
   }
 
   /** True when the main entity is a plain speaker and a separate Spotify account player exists. */
+  _platform(id) { return this._hass?.entities?.[id]?.platform; }
+
+  _mediaPlayers() {
+    return Object.keys(this._hass?.states || {}).filter((id) => id.startsWith("media_player."));
+  }
+
+  /** No `entity` configured: Spotify integration first, then a Sonos room, then any player. */
+  _autoMainEntity() {
+    if (!this._hass) return undefined;
+    const ids = this._mediaPlayers();
+    return ids.find((id) => this._platform(id) === "spotify")
+      || ids.find((id) => id.startsWith("media_player.spotify"))
+      || ids.find((id) => this._platform(id) === "sonos")
+      || ids[0];
+  }
+
+  /** Sonos rooms: configured list, `false` to disable, otherwise every Sonos player in HA. */
+  _sonosList() {
+    const cfg = this._config.sonos_cfg;
+    if (cfg === false) return [];
+    if (cfg.length) return cfg;
+    if (!this._hass) return [];
+    return this._mediaPlayers().filter((id) => this._platform(id) === "sonos" && this._hass.states[id]?.state !== "unavailable");
+  }
+
+  /** Player for radio streams: radio_entity, the speaker picked on the card, or a non-Spotify main player. */
+  _radioEntity() {
+    const c = this._config;
+    if (c.radio_entity) return c.radio_entity;
+    let picked = null;
+    try { picked = localStorage.getItem(this._storeKey("radio_player")); } catch (e) { /* ignore */ }
+    if (picked && this._hass?.states?.[picked]) return picked;
+    const main = c.entity;
+    if (main && !this._isSpotifyEntity(main)) return main;
+    return null;
+  }
+
+  /** Players that can play a stream URL (for the radio speaker picker). */
+  _radioCandidates() {
+    return this._mediaPlayers()
+      .filter((id) => !this._isSpotifyEntity(id))
+      .filter((id) => { const st = this._hass.states[id]; return st && st.state !== "unavailable" && ((st.attributes.supported_features || 0) & FEAT.PLAY_MEDIA); })
+      .sort((x, y) => String(this._hass.states[x].attributes.friendly_name || x).localeCompare(this._hass.states[y].attributes.friendly_name || y, "sv"));
+  }
+
+  /** List items for choosing the radio speaker; the choice is saved, then `then` runs. */
+  _radioSpeakerItems(then) {
+    const ids = this._radioCandidates();
+    const cur = this._radioEntity();
+    return ids.map((id) => ({
+      title: `${id === cur ? "● " : ""}${this._hass.states[id].attributes.friendly_name || id}`,
+      play: true,
+      run: () => {
+        try { localStorage.setItem(this._storeKey("radio_player"), id); } catch (e) { /* ignore */ }
+        this._flashMsg("RADIO SPEAKER", this._hass.states[id].attributes.friendly_name || id, 1600);
+        if (then) setTimeout(then, 50);
+      },
+    }));
+  }
+
+  /** Ask which speaker should play radio (first time, when no radio_entity is set). */
+  _pickRadioSpeaker(then) {
+    const items = this._radioSpeakerItems(then);
+    if (!items.length) { this._flashMsg("NO SPEAKER", "NO PLAYER CAN PLAY RADIO", 3500); return; }
+    const cur = this._radioEntity();
+    this._showList("Choose radio speaker", items, Math.max(0, this._radioCandidates().indexOf(cur)));
+  }
+
+  /** Open the Memory scan panel with a ready-made list (no menus). */
+  _showList(title, items, sel = 0) {
+    this._br = { stack: [{ items: [], sel: 0, title: "Memory scan" }], items, sel, title, rot: 0 };
+    this._el.browser.hidden = false;
+    this._renderBrowser();
+    setTimeout(() => this._el.jog.focus({ preventScroll: true }), 50);
+  }
+
   _deviceLabel() {
     const c = this._config;
     return c.device_label || this._hass?.states?.[c.entity]?.attributes?.friendly_name || "Aux";
@@ -940,7 +1021,8 @@ class VintageStereoCard extends HTMLElement {
   _activeEntityId() {
     if (this._mode === "sonos") return this._sonosRoom() || this._config.entity;
     if (this._mode === "spotify" && this._splitSpotify()) return this._spotifyEntity();
-    return this._mode === "radio" ? this._config.radio_entity || this._config.entity : this._config.entity;
+    if (this._mode === "radio") return this._radioEntity() || this._config.entity;
+    return this._config.entity;
   }
   _stateObj(id = this._activeEntityId()) { return this._hass?.states?.[id]; }
 
@@ -1000,7 +1082,7 @@ class VintageStereoCard extends HTMLElement {
   }
 
   _currentRadioPreset() {
-    const st = this._stateObj(this._config.radio_entity || this._config.entity);
+    const st = this._stateObj(this._radioEntity() || this._config.entity);
     const cid = st?.attributes?.media_content_id;
     const presets = this._config.presets;
     if (cid) {
@@ -1415,6 +1497,7 @@ class VintageStereoCard extends HTMLElement {
 
   _update(fromTick = false) {
     if (!this._built || !this._hass) return;
+    if (this._mode === "sonos" && !this._config.sonos.length) this._mode = "spotify";
     if (this._config.layout === "micro") {
       try {
         const m = localStorage.getItem(this._storeKey("mode"));
@@ -1778,7 +1861,9 @@ class VintageStereoCard extends HTMLElement {
     }
     if (this._mode === "radio" && (this._config.tuner_source === "local" || this._config.sr_browser)) {
       const playUrl = (st) => () => {
-        this._call("play_media", { media_content_id: srUrl(st.slug, this._config.sr_quality), media_content_type: "music" });
+        const ent = this._radioEntity();
+        if (!ent) { this._pickRadioSpeaker(() => playUrl(st)()); return; }
+        this._call("play_media", { media_content_id: srUrl(st.slug, this._config.sr_quality), media_content_type: "music" }, ent);
         this._flashMsg(st.name, "SVERIGES RADIO", 1600);
       };
       menus.push({
@@ -1791,6 +1876,14 @@ class VintageStereoCard extends HTMLElement {
     if (spot && spot !== this._activeEntityId() && this._mode !== "radio" && this._mode !== "spotify") {
       menus.push({ title: "Spotify", expand: true, load: () => this._browseLevel(null, spot, true) });
     }
+    if (this._mode === "radio" && !this._config.radio_entity) {
+      const cur = this._radioEntity();
+      menus.push({
+        title: `Radio speaker: ${cur ? this._hass.states[cur]?.attributes?.friendly_name || cur : "choose"}`,
+        expand: true,
+        load: async () => this._radioSpeakerItems(),
+      });
+    }
     if (this._config.browse !== false) {
       menus.push({ title: "Media library", expand: true, load: () => this._browseLevel() });
     }
@@ -1802,6 +1895,7 @@ class VintageStereoCard extends HTMLElement {
   }
 
   async _browseLevel(node, entityId = this._activeEntityId(), viaSpotify = false) {
+    if (!entityId) return [];
     const msg = { type: "media_player/browse_media", entity_id: entityId };
     if (node) { msg.media_content_id = node.media_content_id; msg.media_content_type = node.media_content_type; }
     const res = await this._hass.callWS(msg);
@@ -1908,7 +2002,7 @@ class VintageStereoCard extends HTMLElement {
     const br = this._br;
     if (!br) return;
     const prev = br.stack.pop();
-    if (!prev) return this._closeBrowser();
+    if (!prev || (!prev.items.length && !br.stack.length)) return this._closeBrowser();
     Object.assign(br, prev, { loading: false, error: false });
     this._renderBrowser();
   }
@@ -2020,7 +2114,8 @@ class VintageStereoCard extends HTMLElement {
     if (!p) return;
     if (radio) {
       try { localStorage.setItem(this._storeKey("radio"), String(i)); } catch (e) { /* ignore */ }
-      const entity = p.entity || this._config.radio_entity || this._config.entity;
+      const entity = p.entity || this._radioEntity();
+      if (!entity) { this._pickRadioSpeaker(() => this._playPreset(i)); return; }
       this._call("play_media", {
         media_content_id: p.media_content_id || p.url,
         media_content_type: p.media_content_type || "music",

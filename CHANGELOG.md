@@ -1,6 +1,9 @@
 # Changelog
 
 ## Unreleased
+- **Zero-config.** `entity` is optional. The Spotify integration is used as the main player if present, otherwise a Sonos room or any player.
+- **Sonos found automatically.** Every Sonos room is added as a SONOS input unless `sonos_entity` is set. Use `sonos_entity: false` to turn it off.
+- **Radio speaker picker.** Without `radio_entity`, the card asks which speaker to use the first time you play radio (a VFD list with the TUNING knob) and remembers the choice. You can change it in ☰ MEMORY → *Radio speaker*.
 - **Spotify and the speaker are separate inputs.** When the main entity is a speaker (WiiM/LinkPlay, Cast …) and a Spotify integration player exists, the INPUT knob gets **SPOTIFY**, which controls the Spotify account and plays on the speaker via Spotify Connect, plus a position named after the speaker, which controls the speaker and its SOURCE knob. New option `device_label` and an AUX indicator.
 - **Spotcast support.** If Spotcast is installed, playlists are started with `spotcast.play_media` (v5) or `spotcast.start` (legacy) when the Spotify integration can't see the speaker. Options: `spotcast_entity`, `spotcast: false`.
 
