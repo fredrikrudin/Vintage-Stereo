@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v1.5.1 – 2026-12-01
 - **Fix:** controls no longer lock up when a player reports `unknown` or `standby` (seen with LinkPlay). The volume knob is only disabled when the player is `unavailable`.
 - **Rejected commands are shown on the display** (`ERR <COMMAND>` plus the reason) instead of failing silently.
 - New option `debug: true` shows the entity, state and supported features on the display and logs commands in the console.
