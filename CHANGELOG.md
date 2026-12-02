@@ -1,5 +1,23 @@
 # Changelog
 
+## v2.0.0 – 2026-12-02
+### New
+- **Analog design** (`style: analog`), inspired by early-80s silver hi-fi stacks. It has no digital display:
+  - a radio dial with a glowing needle, signal LEDs and TUNED / FM STEREO lamps,
+  - LED VU meters (L/R) and FUNCTION lamps,
+  - a handwritten tape label for title and artist,
+  - a mechanical tape counter.
+- **SPEAKERS buttons (A, B, C …) with grouping** in all inputs, using `media_player.join`/`unjoin`. The green LED shows the main speaker and the red LEDs show joined speakers. New options `streamer_speakers`, `sonos_speakers` and `tuner_speakers`.
+- **VOLUME next to INPUT** in the knob row: the first row on narrow cards, and at the right on wide cards like an amplifier.
+
+### Changed (breaking)
+- The **INPUT knob is now STREAMER, SONOS and TUNER**. The separate SPOTIFY input is removed: Spotify on your streamer shows on the STREAMER input, and Spotify playlists are under ☰ PLAYLISTS → Spotify.
+- Without `entity`, the card picks a **streamer** (WiiM/LinkPlay, then Cast …) instead of the Spotify account.
+- **REPEAT** is removed from the FUNCTION knob (NORMAL / RANDOM / MUTING).
+- **MEMORY is renamed ☰ PLAYLISTS** (Input source / Playlists). Its menus are now *Input source*, *Spotify* and *Library*.
+- The Sonos room knob and the Spotify SPEAKERS knob are replaced by the SPEAKERS buttons. The SOURCE knob remains for the streamer's inputs.
+- New option `streamer_label`.
+
 ## v1.8.1 – 2026-12-01
 - **Playlists hidden while the Spotify integration is broken.** The card checks in the background that the Spotify integration can browse your library (root and playlists). If not, for example after Spotify's 2026 API changes, the Spotify menu, the Spotify media library and the playlist presets are hidden, and Memory scan shows "Spotify library unavailable". The check runs again every 15 minutes, and everything comes back by itself when it works. Option `spotify_browse: auto | on | off`.
 - Memory scan shows the error message when browsing fails.

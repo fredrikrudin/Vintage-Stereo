@@ -36,17 +36,25 @@ const tracks = [
 ];
 let ti = 0;
 const now = () => new Date().toISOString();
+const F = 1 | 4 | 8 | 16 | 32 | 512 | 2048 | 4096 | 16384 | 32768 | 524288; // incl. grouping
 const states = {
-  "media_player.spotify": { state: "playing", attributes: {
-    ...tracks[0], media_position: 74, media_position_updated_at: now(), volume_level: 0.42,
-    is_volume_muted: false, shuffle: true, repeat: "all", source: "Living Room Speaker",
-    source_list: ["Living Room Speaker", "Kök", "Sovrum", "Kontor"], supported_features: 0, media_playlist: "80s Hits" } },
-  "media_player.sonos_vardagsrum": { state: "paused", attributes: { friendly_name: "Vardagsrum", media_title: "Sweet Dreams", media_artist: "Eurythmics",
+  "media_player.wiim": { state: "playing", attributes: {
+    friendly_name: "Vardagsrum", ...tracks[0], media_position: 74, media_position_updated_at: now(), volume_level: 0.42,
+    is_volume_muted: false, shuffle: true, source: "Spotify",
+    source_list: ["Wifi", "Spotify", "Line In", "Bluetooth", "Optical In"], supported_features: F,
+    group_members: ["media_player.wiim"] } },
+  "media_player.arylic": { state: "idle", attributes: { friendly_name: "Arylic Kök", volume_level: 0.3, is_volume_muted: false,
+    source: "Wifi", source_list: ["Wifi", "Line In", "Bluetooth"], supported_features: F, group_members: ["media_player.arylic"] } },
+  "media_player.spotify": { state: "idle", attributes: { friendly_name: "Spotify", supported_features: 2048,
+    source_list: ["Vardagsrum", "Arylic Kök"] } },
+  "media_player.sonos_vardagsrum": { state: "paused", attributes: { friendly_name: "Sonos Vardagsrum", media_title: "Sweet Dreams", media_artist: "Eurythmics",
     media_duration: 216, media_position: 40, media_position_updated_at: now(), volume_level: 0.25, is_volume_muted: false,
-    shuffle: false, repeat: "off", source: "80-tal", source_list: ["80-tal", "P3", "Jazz Classics", "Line-in", "TV"], supported_features: 0 } },
-  "media_player.sonos_kok": { state: "idle", attributes: { friendly_name: "Kök", volume_level: 0.2, is_volume_muted: false,
-    source_list: ["Morgonradio", "P1", "Podcasts"], supported_features: 0 } },
-  "media_player.kok": { state: "idle", attributes: { volume_level: 0.3, is_volume_muted: false, supported_features: 128 | 256 } },
+    shuffle: false, source: "80-tal", source_list: ["80-tal", "P3", "Jazz Classics", "Line-in", "TV"], supported_features: F,
+    group_members: ["media_player.sonos_vardagsrum"] } },
+  "media_player.sonos_kok": { state: "idle", attributes: { friendly_name: "Sonos Kök", volume_level: 0.2, is_volume_muted: false,
+    source_list: ["Morgonradio", "P1", "Podcasts"], supported_features: F, group_members: ["media_player.sonos_kok"] } },
+  "media_player.sonos_sovrum": { state: "idle", attributes: { friendly_name: "Sonos Sovrum", volume_level: 0.2, is_volume_muted: false,
+    source_list: ["P1"], supported_features: F, group_members: ["media_player.sonos_sovrum"] } },
 };
 const listeners = new Set();
 function setState(id, patch, attrs) {
@@ -72,7 +80,11 @@ const library = {
 let hass = {
   config: { latitude: 58.41, longitude: 15.62 },   // demo home: Linköping
   states: { ...states },
-  entities: { "media_player.spotify": { platform: "spotify" }, "media_player.sonos_vardagsrum": { platform: "sonos" }, "media_player.sonos_kok": { platform: "sonos" } },
+  entities: {
+    "media_player.wiim": { platform: "linkplay" }, "media_player.arylic": { platform: "linkplay" },
+    "media_player.spotify": { platform: "spotify" },
+    "media_player.sonos_vardagsrum": { platform: "sonos" }, "media_player.sonos_kok": { platform: "sonos" }, "media_player.sonos_sovrum": { platform: "sonos" },
+  },
   callWS(msg) {
     console.log("callWS", msg);
     return new Promise((res) => setTimeout(() => res({ title: "Library", children: library[msg.media_content_id || ""] || [] }), 350));
@@ -97,10 +109,21 @@ let hass = {
         setState(id, id.includes("sonos") ? { state: "playing" } : {}, id.includes("sonos")
           ? { source: data.source, media_title: data.source, media_artist: "Sonos favorite", media_position: 0, media_position_updated_at: now(), media_duration: 0 }
           : { source: data.source }); break;
+      case "join": {
+        const g = [...new Set([...(a.group_members || [id]), ...data.group_members])];
+        g.forEach((m) => setState(m, {}, { group_members: g }));
+        break;
+      }
+      case "unjoin": {
+        const g = (a.group_members || [id]).filter((m) => m !== id);
+        g.forEach((m) => setState(m, {}, { group_members: g }));
+        setState(id, {}, { group_members: [id] });
+        break;
+      }
       case "turn_on": setState(id, { state: "idle" }); break;
       case "turn_off": setState(id, { state: "off" }); break;
       case "play_media":
-        if (id === "media_player.kok") setTimeout(() => setState(id, { state: "playing" }, { media_content_id: data.media_content_id, media_title: "", media_artist: "" }), 600);
+        if (String(data.media_content_id).startsWith("http")) setTimeout(() => setState(id, { state: "playing" }, { media_content_id: data.media_content_id, media_title: "", media_artist: "" }), 600);
         else setState(id, { state: "playing" }, { ...tracks[(ti = (ti + 1) % tracks.length)], media_position: 0, media_position_updated_at: now(), media_playlist: data.media_content_id });
         break;
     }
@@ -109,10 +132,7 @@ let hass = {
 
 const config = {
   type: "custom:vintage-stereo-card",
-  entity: "media_player.spotify",
-  radio_entity: "media_player.kok",
-  speaker_labels: { "Living Room Speaker": "Vardagsrum" },
-  sonos_entity: ["media_player.sonos_vardagsrum", "media_player.sonos_kok"],
+  // No entity / radio_entity / sonos_entity: streamer, Sonos rooms and the radio speaker are found automatically.
   tuner_source: "local",          // P1, P2, P3 + nearest P4 stations from the home location
   local_p4_count: 3,
   presets: [                       // manual stations are added after the local ones
@@ -132,13 +152,14 @@ let theme = qs.get("theme") || "technics";
 let transport = qs.get("transport") || "cassette";
 let layout = qs.get("layout") || "standard";
 let width = qs.get("width") || "auto";
+let style = qs.get("style") || "digital";
 const cards = [];
 function mount() {
   ["host", "host-narrow"].forEach((h, i) => {
     const el = document.getElementById(h);
     el.innerHTML = "";
     const c = document.createElement("vintage-stereo-card");
-    c.setConfig({ ...config, theme, transport_style: transport, layout, width });
+    c.setConfig({ ...config, theme, transport_style: transport, layout, width, style, theme: theme });
     el.appendChild(c);
     c.hass = hass;
     listeners.add(c);
@@ -165,6 +186,10 @@ const wb = document.createElement("button");
 wb.textContent = "width: " + width;
 wb.onclick = () => { width = { auto: "wide", wide: "narrow", narrow: "auto" }[width]; wb.textContent = "width: " + width; listeners.clear(); mount(); };
 tb.appendChild(wb);
+const sb = document.createElement("button");
+sb.textContent = "style: " + style;
+sb.onclick = () => { style = style === "analog" ? "digital" : "analog"; sb.textContent = "style: " + style; listeners.clear(); mount(); };
+tb.appendChild(sb);
 mount();
 </script>
 </body>

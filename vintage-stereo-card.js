@@ -5,7 +5,7 @@
  * License: CC BY-NC 4.0
  */
 
-const VS_VERSION = "1.8.1";
+const VS_VERSION = "2.0.0";
 
 /* ------------------------------------------------------------------ */
 /*  Seven-segment renderer                                             */
@@ -134,9 +134,9 @@ ha-card { display:block; contain:inline-size; min-width:0;
 .model b { color:var(--label); font-weight:700; margin-left:8px; letter-spacing:.12em; }
 
 /* --- main row ---------------------------------------------------- */
-.main { display:grid; grid-template-columns:auto 1fr auto; grid-template-areas:"power vfd vol";
+.main { display:grid; grid-template-columns:auto 1fr; grid-template-areas:"power vfd";
   gap:14px; align-items:center; padding:12px 4px 10px; }
-.power-col { grid-area:power; } .vfd { grid-area:vfd; } .knob-col { grid-area:vol; }
+.power-col { grid-area:power; } .vfd { grid-area:vfd; }
 [hidden] { display:none !important; }
 
 .power-col { display:flex; flex-direction:column; align-items:center; gap:10px; }
@@ -170,7 +170,20 @@ ha-card { display:block; contain:inline-size; min-width:0;
 .deck-wrap .group-title { margin-bottom:2px; }
 
 /* --- knob row ----------------------------------------------------- */
-.knobrow { display:contents; }
+/* INPUT and VOLUME side by side (narrow: first row; wide: at the right like an amplifier) */
+.knobrow { display:flex; width:100%; flex-wrap:wrap; align-items:flex-end; justify-content:space-around; gap:6px 10px; }
+.knobrow [data-el="in-sel"] { order:1; } .knobrow .knob-col { order:2; }
+.knobrow [data-el="spk-sel"] { order:3; } .knobrow [data-el="fn-sel"] { order:4; }
+@container (min-width: 700px) {
+  .knobrow { justify-content:space-between; }
+  .knobrow [data-el="spk-sel"] { order:1; } .knobrow [data-el="fn-sel"] { order:2; }
+  .knobrow [data-el="in-sel"] { order:3; } .knobrow .knob-col { order:4; }
+}
+/* SPEAKERS buttons: green LED = main speaker, red = joined */
+.spk-group .btn.spk .cap { min-width:26px; }
+.spk-group .btn.spk .lbl { max-width:64px; }
+.spk-group .btn.spk.master .lbl { color:var(--label); font-weight:700; }
+.spk-group .btn.spk.master .led.on { background:#3cff6b; box-shadow:0 0 4px #3cff6b, 0 0 8px #3cff6b; }
 
 /* --- compact layout ---------------------------------------------- */
 .unit.compact { padding:8px 10px 8px; }
@@ -223,6 +236,104 @@ ha-card { display:block; contain:inline-size; min-width:0;
   100% { box-shadow:inset 0 2px 6px rgba(0,0,0,.9), inset 0 0 0 1px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.12); }
 }
 .micro .vfd.flash .ind .alt, .micro .vfd.flash .bar .peak { color:var(--vfd); }
+
+/* --- analog design ------------------------------------------------ */
+.analog-style .vfd:not(.br-list) { display:none; }
+.analog { grid-area:vfd; display:flex; flex-direction:column; gap:10px; min-width:0; }
+.dial { display:flex; gap:0; border-radius:3px; overflow:hidden;
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.35); }
+.dial-glass { position:relative; flex:1; height:74px; min-width:0;
+  background:
+    linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,0) 35%),
+    radial-gradient(120% 90% at 50% 40%, #26302b 0%, #121614 70%);
+  transition:filter .6s; }
+.dial-band, .dial-unit { position:absolute; font-size:9px; font-weight:700; letter-spacing:.08em; color:#cfd8d2; opacity:.75; }
+.dial-band { left:8px; } .dial-unit { right:8px; }
+.dial-band.fm, .dial-unit.fm { top:14px; } .dial-band.am, .dial-unit.am { top:50px; font-size:8px; }
+.dial-track { position:absolute; left:34px; right:42px; top:6px; bottom:6px; }
+.dial-row { position:absolute; left:0; right:0; font-size:10px; color:#dfe7e2; text-shadow:0 0 4px rgba(200,255,220,.25); }
+.dial-row span { position:absolute; transform:translateX(-50%); }
+.dial-row.fm { top:6px; font-weight:600; } .dial-row.am { top:42px; font-size:8px; opacity:.7; }
+.dial-ticks { position:absolute; left:0; right:0; top:26px; height:12px;
+  background:
+    repeating-linear-gradient(90deg, rgba(223,231,226,.7) 0 1px, transparent 1px calc(100% / 41)),
+    linear-gradient(transparent 5px, rgba(223,231,226,.5) 5px 6px, transparent 6px);
+  -webkit-mask:linear-gradient(transparent 0 2px, #000 2px); }
+.dial-needle { position:absolute; top:-4px; bottom:-4px; width:3px; margin-left:-1.5px; border-radius:1px;
+  background:linear-gradient(180deg, #f4fff8, #c9ffe0 60%, #f4fff8);
+  box-shadow:0 0 6px #bfffd8, 0 0 16px rgba(150,255,200,.7), 0 0 30px rgba(150,255,200,.35);
+  transition:left 1.4s cubic-bezier(.25,.9,.3,1), opacity .5s; }
+.dial-meter { width:110px; flex:none; display:grid; grid-template-columns:auto 1fr; align-content:center; gap:4px 6px; padding:6px 10px;
+  background:radial-gradient(120% 90% at 50% 40%, #1e2622, #0f1211 75%); border-left:1px solid rgba(0,0,0,.6); }
+.dial-meter small { font-size:7px; letter-spacing:.12em; color:#aeb8b2; align-self:center; }
+.sig { display:flex; gap:3px; } .sig i { width:9px; height:4px; border-radius:1px; background:#3b2a12; }
+.sig i.on { background:#ffb347; box-shadow:0 0 5px #ffb347; }
+.lamps { display:contents; }
+.lamp { width:7px; height:7px; border-radius:50%; background:#2a1a1a; justify-self:center; }
+.lamp.tuned.on { background:#47ff7d; box-shadow:0 0 6px #47ff7d, 0 0 12px #47ff7d; }
+.lamp.stereo.on { background:#ff3b5c; box-shadow:0 0 6px #ff3b5c, 0 0 12px #ff3b5c; }
+.analog.lamp-off .dial-glass { filter:brightness(.45) saturate(.5); }
+.analog.lamp-off .dial-needle { opacity:.25; }
+.analog:not(.tuner) .dial-needle { opacity:.55; }
+
+.ampwin { display:flex; align-items:center; gap:16px; padding:7px 12px; border-radius:3px;
+  background:linear-gradient(180deg, #151817, #0c0e0d);
+  box-shadow: inset 0 2px 5px rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.35); }
+.vus { flex:1; min-width:0; display:grid; gap:3px; }
+.vu { display:flex; align-items:center; gap:6px; }
+.vu b { font-size:8px; color:#aeb8b2; width:8px; }
+.vu-bar { flex:1; display:grid; grid-template-columns:repeat(16, 1fr); gap:2px; }
+.vu-bar i { height:6px; border-radius:1px; background:#14261a; }
+.vu-bar i:nth-child(n+11) { background:#2c2410; } .vu-bar i:nth-child(n+14) { background:#2c1212; }
+.vu-bar i.on { background:#3dff7a; box-shadow:0 0 4px #3dff7a; }
+.vu-bar i:nth-child(n+11).on { background:#ffb02e; box-shadow:0 0 4px #ffb02e; }
+.vu-bar i:nth-child(n+14).on { background:#ff3b2f; box-shadow:0 0 4px #ff3b2f; }
+.vu-scale { display:flex; justify-content:space-between; padding-left:14px; font-size:7px; color:#8d978f; }
+.fnlamps { flex:none; display:flex; flex-direction:column; gap:4px; align-items:flex-start; }
+.fnlamps small { font-size:7px; letter-spacing:.18em; color:#8d978f; }
+.fnlamps div { display:flex; gap:10px; }
+.fnlamps span { position:relative; font-size:8px; letter-spacing:.08em; color:#aeb8b2; padding-bottom:9px; }
+.fnlamps span i { position:absolute; left:50%; bottom:0; width:10px; height:3px; margin-left:-5px; border-radius:1px; background:#2c1212; }
+.fnlamps span.on { color:#e8eee9; }
+.fnlamps span.on i { background:#ff2d55; box-shadow:0 0 5px #ff2d55, 0 0 10px #ff2d55; }
+
+.tape { display:flex; align-items:stretch; gap:10px; }
+.tape .label { flex:1; min-width:0; padding:5px 10px; border-radius:2px;
+  background:repeating-linear-gradient(180deg, transparent 0 13px, rgba(120,90,60,.18) 13px 14px), linear-gradient(180deg, #f3ead2, #e6dabb);
+  box-shadow:0 1px 2px rgba(0,0,0,.5), inset 0 0 0 1px rgba(0,0,0,.15);
+  color:#2b3a78; font-family:"Bradley Hand", "Segoe Print", "Comic Sans MS", cursive; }
+.tape .label .line { white-space:nowrap; overflow:hidden; }
+.tape .t1 { font-size:14px; line-height:17px; font-weight:700; }
+.tape .t2 { font-size:11px; line-height:14px; opacity:.85; }
+.tape .t1 > span, .tape .t2 > span { display:inline-block; }
+.tape .t1.scroll > span, .tape .t2.scroll > span { padding-left:100%; animation:vs-marquee var(--dur, 12s) linear infinite; }
+.counter { flex:none; display:flex; align-items:center; gap:2px; padding:4px 8px; border-radius:2px; position:relative;
+  background:linear-gradient(180deg, var(--btn1), var(--btn2)); box-shadow:inset 0 1px 2px rgba(0,0,0,.4); }
+.counter b { width:13px; height:20px; display:flex; align-items:center; justify-content:center; border-radius:2px;
+  background:linear-gradient(180deg, #000 0%, #2a2a2a 45%, #2a2a2a 55%, #000 100%); color:#f2f2f2;
+  font:700 13px/1 "Courier New", monospace; box-shadow:inset 0 0 2px rgba(0,0,0,.9); }
+.counter small { position:absolute; bottom:-11px; left:0; right:0; text-align:center; font-size:6.5px; letter-spacing:.16em; color:var(--label-dim); }
+.analog.lamp-off .tape .label { opacity:.75; }
+
+/* compact / narrow analog */
+.compact .dial-glass { height:58px; }
+.compact .dial-row.fm { font-size:8.5px; top:4px; } .compact .dial-ticks { top:20px; } .compact .dial-row.am { top:33px; }
+.compact .dial-band.am, .compact .dial-unit.am { top:40px; } .compact .dial-band.fm, .compact .dial-unit.fm { top:10px; }
+.compact .dial-meter { width:104px; padding:4px 8px; gap:3px 5px; }
+.compact .dial-meter small { font-size:6px; letter-spacing:.06em; }
+.compact .ampwin { padding:5px 10px; } .compact .tape .t1 { font-size:12px; }
+.micro .analog { gap:6px; }
+@container (max-width: 560px) {
+  .dial-meter { width:30px; padding:6px 4px; grid-template-columns:1fr; justify-items:center; gap:7px; }
+  .dial-meter small { display:none; }
+  .sig { flex-direction:column-reverse; gap:2px; } .sig i { width:12px; height:3px; }
+  .dial-track { left:30px; right:44px; }
+  .dial-unit { right:5px; }
+  .dial-row.fm span:nth-child(even) { display:none; }
+  .dial-row.am span:nth-child(2), .dial-row.am span:nth-child(3), .dial-row.am span:nth-child(5), .dial-row.am span:nth-child(7) { display:none; }
+  .ampwin { flex-direction:column; align-items:stretch; gap:8px; }
+  .fnlamps div { gap:8px; flex-wrap:wrap; }
+}
 
 /* --- memory scan browser popup ----------------------------------- */
 .browser { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; gap:10px; padding:14px 16px 12px;
@@ -402,7 +513,7 @@ ha-card { display:block; contain:inline-size; min-width:0;
 
 /* --- narrow layouts --------------------------------------------- */
 @container (max-width: 560px) {
-  .main { grid-template-columns:1fr auto; grid-template-areas:"vfd vol"; }
+  .main { grid-template-columns:1fr; grid-template-areas:"vfd"; }
   .power-col { display:none; }
   .knob-wrap { width:96px; height:96px; }
   .knob-ticks { -webkit-mask:radial-gradient(circle, transparent 0 42px, #000 43px 47px, transparent 48px);
@@ -414,8 +525,7 @@ ha-card { display:block; contain:inline-size; min-width:0;
   .brand { font-size:13px; letter-spacing:.24em; }
 }
 @container (max-width: 420px) {
-  .main { grid-template-columns:1fr; grid-template-areas:"vfd" "vol"; }
-  .knob-col { flex-direction:row; justify-content:center; gap:16px; }
+  .main { grid-template-columns:1fr; grid-template-areas:"vfd"; }
   .knob-minmax { display:none; }
   .model span { display:none; }
 }
@@ -636,6 +746,51 @@ function kmBetween(lat1, lon1, lat2, lon2) {
 }
 
 const SPECTRUM_BARS = 14;
+const VU_SEGS = 16;
+const FM_MARKS = [88, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108];
+const AM_MARKS = [530, 600, 700, 800, 1000, 1200, 1400, 1600];
+const fmPos = (f) => ((f - 87.5) / (108 - 87.5)) * 100;
+const amPos = (k) => ((k - 522) / (1620 - 522)) * 100;
+/* Analog design: dial-window tuner, LED VU meters, function lamps and a tape counter – no digital displays. */
+const ANALOG_PANEL = `
+            <div class="analog">
+              <div class="dial">
+                <div class="dial-glass">
+                  <span class="dial-band fm">FM</span><span class="dial-band am">AM</span>
+                  <div class="dial-track">
+                    <div class="dial-row fm">${FM_MARKS.map((n) => `<span style="left:${fmPos(n)}%">${n}</span>`).join("")}</div>
+                    <div class="dial-ticks"></div>
+                    <div class="dial-row am">${AM_MARKS.map((n) => `<span style="left:${amPos(n)}%">${n}</span>`).join("")}</div>
+                    <div class="dial-needle"></div>
+                  </div>
+                  <span class="dial-unit fm">MHz</span><span class="dial-unit am">kHz</span>
+                </div>
+                <div class="dial-meter">
+                  <div class="sig">${Array.from({ length: 5 }, () => "<i></i>").join("")}</div>
+                  <small>SIGNAL</small>
+                  <div class="lamps"><span class="lamp tuned"></span><small>TUNED</small></div>
+                  <div class="lamps"><span class="lamp stereo"></span><small>FM STEREO</small></div>
+                </div>
+              </div>
+              <div class="ampwin">
+                <div class="vus">
+                  <div class="vu"><b>L</b><div class="vu-bar">${Array.from({ length: VU_SEGS }, () => "<i></i>").join("")}</div></div>
+                  <div class="vu"><b>R</b><div class="vu-bar">${Array.from({ length: VU_SEGS }, () => "<i></i>").join("")}</div></div>
+                  <div class="vu-scale"><span>-20</span><span>-10</span><span>-5</span><span>0</span><span>+3</span></div>
+                </div>
+                <div class="fnlamps">
+                  <small>FUNCTION</small>
+                  <div><span data-fn="streamer">STREAMER<i></i></span><span data-fn="sonos">SONOS<i></i></span><span data-fn="radio">TUNER<i></i></span><span data-fn="mute">MUTING<i></i></span></div>
+                </div>
+              </div>
+              <div class="tape">
+                <div class="label">
+                  <div class="t1" data-el="tape1"><span></span></div>
+                  <div class="t2" data-el="tape2"><span></span></div>
+                </div>
+                <div class="counter"><b>0</b><b>0</b><b>0</b><small>COUNTER</small></div>
+              </div>
+            </div>`;
 const PROGRESS_SEGS = 32;
 const OFF_STATES = ["off", "unavailable", "unknown", "standby"];
 const FEAT = { PAUSE: 1, TURN_ON: 128, TURN_OFF: 256, PLAY_MEDIA: 512, SELECT_SOURCE: 2048, PLAY: 16384 };
@@ -644,7 +799,7 @@ const SERVICE_FEATURE = {
   media_play: 16384, media_pause: 1, media_play_pause: 16384 | 1, media_stop: 4096,
   media_next_track: 32, media_previous_track: 16, volume_set: 4, volume_mute: 8,
   shuffle_set: 32768, repeat_set: 262144, play_media: 512, select_source: 2048,
-  turn_on: 128, turn_off: 256,
+  turn_on: 128, turn_off: 256, join: 524288, unjoin: 524288,
 };
 // Commands that may need an inactive Spotify to be woken up (moved to a speaker) first.
 const WAKE_SERVICES = ["media_play", "media_play_pause", "play_media", "media_next_track", "media_previous_track",
@@ -658,8 +813,8 @@ class VintageStereoCard extends HTMLElement {
 
   static getConfigForm() {
     const labels = {
-      entity: "Main player (optional – Spotify is used automatically)",
-      spotify_entity: "Spotify account (Spotify integration player)",
+      entity: "Streamer (optional – WiiM/LinkPlay or Cast is found automatically)",
+      spotify_entity: "Spotify account (adds Spotify to Playlists, played on the streamer)",
       radio_entity: "Radio player (speaker that plays the streams)",
       spotify_speaker: "Spotify Connect speaker to play on",
       sonos_entity: "Sonos rooms (optional – found automatically)",
@@ -667,13 +822,14 @@ class VintageStereoCard extends HTMLElement {
       local_p4_count: "Number of nearby P4 stations",
       sr_quality: "Sveriges Radio stream quality",
       sonos_label: "Name of the Sonos input",
-      device_label: "Name of the speaker input",
+      streamer_label: "Name of the streamer input",
       theme: "Finish",
       brand: "Brand text",
       model: "Model text",
       show_spectrum: "Show spectrum analyser",
       transport_style: "Transport buttons",
       layout: "Layout",
+      style: "Design",
       width: "Design width",
       show_clock: "Show clock in standby",
       spotify_label: "Name of the Spotify input",
@@ -689,7 +845,6 @@ class VintageStereoCard extends HTMLElement {
       schema: [
         { name: "entity", selector: { entity: { domain: "media_player" } } },
         { name: "spotify_entity", selector: { entity: { domain: "media_player", integration: "spotify" } } },
-        { name: "spotify_speaker", selector: { entity: { domain: "media_player" } } },
         { name: "radio_entity", selector: { entity: { domain: "media_player" } } },
         {
           name: "tuner_source",
@@ -738,10 +893,9 @@ class VintageStereoCard extends HTMLElement {
           { name: "model", selector: { text: {} } },
         ] },
         { type: "grid", name: "", schema: [
-          { name: "spotify_label", selector: { text: {} } },
           { name: "tuner_label", selector: { text: {} } },
           { name: "sonos_label", selector: { text: {} } },
-          { name: "device_label", selector: { text: {} } },
+          { name: "streamer_label", selector: { text: {} } },
           { name: "input_title", selector: { text: {} } },
           { name: "speakers_title", selector: { text: {} } },
           { name: "source_title", selector: { text: {} } },
@@ -755,6 +909,18 @@ class VintageStereoCard extends HTMLElement {
                 { value: "auto", label: "Auto (follows the card width)" },
                 { value: "wide", label: "Full-width design (scaled to fit)" },
                 { value: "narrow", label: "Narrow / stacked design" },
+              ],
+            },
+          },
+        },
+        {
+          name: "style",
+          selector: {
+            select: {
+              mode: "dropdown",
+              options: [
+                { value: "digital", label: "Digital – VFD display (late 80s)" },
+                { value: "analog", label: "Analog – dial, LED VU meters (early 80s)" },
               ],
             },
           },
@@ -835,7 +1001,7 @@ class VintageStereoCard extends HTMLElement {
   constructor() {
     super();
     this.attachShadow({ mode: "open" });
-    this._mode = "spotify";
+    this._mode = "streamer";
     this._flash = null;
     this._dragVol = null;
     this._pendingVol = null;
@@ -852,7 +1018,7 @@ class VintageStereoCard extends HTMLElement {
         return { ...p, _i: i };
       });
     this._config = {
-      theme: "technics",
+      theme: config.style === "analog" ? "silver" : "technics",
       brand: "Vintage",
       model: "VS-880",
       show_spectrum: true,
@@ -873,13 +1039,14 @@ class VintageStereoCard extends HTMLElement {
     Object.defineProperty(this._config, "entity", { get: () => userEntity || this._autoMainEntity(), enumerable: false });
     Object.defineProperty(this._config, "sonos", { get: () => this._sonosList(), enumerable: false });
     try {
-      const saved = localStorage.getItem(this._storeKey("mode"));
-      if (["radio", "spotify", "sonos", "device"].includes(saved)) this._mode = saved;
+      let saved = localStorage.getItem(this._storeKey("mode"));
+      if (saved === "spotify" || saved === "device") saved = "streamer"; // modes before v2
+      if (["radio", "sonos", "streamer"].includes(saved)) this._mode = saved;
     } catch (e) { /* storage unavailable */ }
     // `presets` is computed: manual stations, or Sveriges Radio stations near the home location.
     Object.defineProperty(this._config, "presets", { get: () => this._tunerPresets(), enumerable: false });
     this._tunerCache = null;
-    if (this._mode === "radio" && !this._config.presets.length) this._mode = "spotify";
+    if (this._mode === "radio" && !this._config.presets.length) this._mode = "streamer";
     this._built = false;
     if (this.isConnected) this._build();
   }
@@ -952,15 +1119,23 @@ class VintageStereoCard extends HTMLElement {
     return Object.keys(this._hass?.states || {}).filter((id) => id.startsWith("media_player."));
   }
 
-  /** No `entity` configured: Spotify integration first, then a Sonos room, then any player. */
+  /**
+   * No `entity` configured: pick a network streamer (WiiM/LinkPlay first, then Cast and other
+   * players that can play media). Spotify accounts and Sonos rooms have their own inputs.
+   */
   _autoMainEntity() {
     if (!this._hass) return undefined;
-    const ids = this._mediaPlayers();
-    return ids.find((id) => this._platform(id) === "spotify")
-      || ids.find((id) => id.startsWith("media_player.spotify"))
-      || ids.find((id) => this._platform(id) === "sonos")
-      || ids[0];
+    const ids = this._mediaPlayers().filter((id) => {
+      const st = this._hass.states[id];
+      const pf = this._platform(id);
+      return st && st.state !== "unavailable" && pf !== "sonos" && !this._isSpotifyEntity(id)
+        && ((st.attributes.supported_features || 0) & FEAT.PLAY_MEDIA);
+    });
+    const rank = (id) => ({ linkplay: 0, wiim: 0, cast: 1, bluesound: 2, squeezebox: 2, dlna_dmr: 3 }[this._platform(id)] ?? 4);
+    return ids.sort((x, y) => rank(x) - rank(y))[0];
   }
+
+  _hasStreamer() { return !!this._config.entity && !!this._hass?.states?.[this._config.entity]; }
 
   /** Sonos rooms: configured list, `false` to disable, otherwise every Sonos player in HA. */
   _sonosList() {
@@ -979,7 +1154,7 @@ class VintageStereoCard extends HTMLElement {
     try { picked = localStorage.getItem(this._storeKey("radio_player")); } catch (e) { /* ignore */ }
     if (picked && this._hass?.states?.[picked]) return picked;
     const main = c.entity;
-    if (main && !this._isSpotifyEntity(main)) return main;
+    if (main && this._hass?.states?.[main] && !this._isSpotifyEntity(main)) return main;
     return null;
   }
 
@@ -1023,18 +1198,14 @@ class VintageStereoCard extends HTMLElement {
   }
 
   _deviceLabel() {
-    const c = this._config;
-    return c.device_label || this._hass?.states?.[c.entity]?.attributes?.friendly_name || "Aux";
+    return this._config.streamer_label || this._config.device_label || "Streamer";
   }
 
-  _splitSpotify() {
-    const spot = this._hass ? this._spotifyEntity() : null;
-    return !!spot && spot !== this._config.entity;
-  }
+  /** Kept for compatibility: the Spotify account is no longer a separate input. */
+  _splitSpotify() { return false; }
 
   _activeEntityId() {
     if (this._mode === "sonos") return this._sonosRoom() || this._config.entity;
-    if (this._mode === "spotify" && this._splitSpotify()) return this._spotifyEntity();
     if (this._mode === "radio") return this._radioEntity() || this._config.entity;
     return this._config.entity;
   }
@@ -1178,6 +1349,7 @@ class VintageStereoCard extends HTMLElement {
     const c = this._config;
     const presets = this._presetList();
     const compact = c.layout === "compact" || c.layout === "micro";
+    const analog = c.style === "analog";
     const volKnob = `
             <div class="knob-col">
               <div class="knob-wrap" tabindex="0" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100">
@@ -1193,7 +1365,7 @@ class VintageStereoCard extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style>${STYLE}</style>
       <ha-card>
-        <div class="unit theme-${["technics", "onkyo", "silver", "champagne"].includes(c.theme) ? c.theme : "technics"}${compact ? " compact" : ""}${c.layout === "micro" ? " micro" : ""}">
+        <div class="unit theme-${["technics", "onkyo", "silver", "champagne"].includes(c.theme) ? c.theme : "technics"}${compact ? " compact" : ""}${c.layout === "micro" ? " micro" : ""}${analog ? " analog-style" : ""}">
           <div class="head">
             <div class="brand"></div>
             <div class="model"><span>Quartz Synthesizer Stereo Receiver</span><b></b></div>
@@ -1211,16 +1383,13 @@ class VintageStereoCard extends HTMLElement {
 
             <div class="vfd">
               <div class="ind">
-                <span data-ind="spotify">SPOTIFY</span>
-                <span data-ind="radio">TUNER</span>
+                <span data-ind="streamer">STREAMER</span>
                 <span data-ind="sonos">SONOS</span>
-                <span data-ind="device">AUX</span>
+                <span data-ind="radio">TUNER</span>
                 <span data-ind="stereo" class="alt">STEREO</span>
                 <span data-ind="play">▶ PLAY</span>
                 <span data-ind="pause">❚❚</span>
                 <span data-ind="shuffle">RANDOM</span>
-                <span data-ind="repeat">REPEAT</span>
-                <span data-ind="repeat1">1</span>
                 <span data-ind="mute" class="alt">MUTING</span>
                 <span data-ind="memory">MEMORY</span>
               </div>
@@ -1238,16 +1407,21 @@ class VintageStereoCard extends HTMLElement {
                 <div class="scalewrap dim-standby" data-el="scalewrap"></div>
               </div>
             </div>
+            ${analog ? ANALOG_PANEL : ""}
 
-            ${compact ? "" : volKnob}
           </div>
 
           <div class="controls">
             <div class="knobrow">
               <div class="rsel" data-el="in-sel"></div>
+              ${volKnob}
               <div class="rsel" data-el="spk-sel"></div>
               <div class="rsel" data-el="fn-sel"></div>
-              ${compact ? volKnob : ""}
+            </div>
+
+            <div class="group spk-group" data-el="spk-group" hidden>
+              <div class="group-title">${c.speakers_title || "Speakers"}</div>
+              <div class="btns" data-el="spk-btns"></div>
             </div>
 
             ${c.transport_style === "buttons" ? `
@@ -1282,7 +1456,7 @@ class VintageStereoCard extends HTMLElement {
           <div class="footer"><span>Direct drive · Class AA</span><span>Stereo integrated system</span></div>
 
           <div class="browser" hidden tabindex="-1">
-            <div class="br-head"><span class="br-title">MEMORY SCAN</span><span class="br-sub" data-el="br-sub"></span></div>
+            <div class="br-head"><span class="br-title">SOURCE / PLAYLISTS</span><span class="br-sub" data-el="br-sub"></span></div>
             <div class="br-body">
               <div class="vfd br-list">
                 <div class="br-rows" data-el="br-rows"></div>
@@ -1326,6 +1500,14 @@ class VintageStereoCard extends HTMLElement {
       jog: $(".jog"),
       presetGroup: $('[data-el="preset-group"]'),
       presetTitle: $('[data-el="preset-title"]'),
+      spkGroup: $('[data-el="spk-group"]'),
+      analog: $(".analog"),
+      needle: $(".dial-needle"),
+      vu: [...this.shadowRoot.querySelectorAll(".vu-bar")].map((b) => [...b.children]),
+      tape1: $('[data-el="tape1"]'),
+      tape2: $('[data-el="tape2"]'),
+      counter: [...this.shadowRoot.querySelectorAll(".counter b")],
+      spkBtns: $('[data-el="spk-btns"]'),
 
     };
     this._el.brand.textContent = c.brand;
@@ -1342,10 +1524,11 @@ class VintageStereoCard extends HTMLElement {
     this._bindBrowser();
     this._applyWidth();
     if (c.layout === "micro") {
-      this._bindMicro($(".vfd"));
+      this._bindMicro(analog ? $(".analog") : $(".vfd"));
     } else {
-      $(".texts").addEventListener("click", () => this._openBrowser());
-      $(".texts").style.cursor = "pointer";
+      const tap = analog ? $(".tape .label") : $(".texts");
+      tap.addEventListener("click", () => this._openBrowser());
+      tap.style.cursor = "pointer";
     }
     this._inSel = new RotarySelector($('[data-el="in-sel"]'), c.input_title || "Input", (i) => {
       const id = this._inSel.options[i]?.id;
@@ -1492,11 +1675,11 @@ class VintageStereoCard extends HTMLElement {
     // MEMORY scan button sits last in the preset row.
     const mb = document.createElement("button");
     mb.className = "btn preset browse-open";
-    mb.title = "Memory scan – browse playlists, favorites and stations";
-    mb.innerHTML = '<span class="led" style="visibility:hidden"></span><span class="cap">☰</span><span class="lbl">MEMORY</span>';
+    mb.title = "Input source / playlists – browse sources, playlists, favorites and stations";
+    mb.innerHTML = '<span class="led" style="visibility:hidden"></span><span class="cap">☰</span><span class="lbl">PLAYLISTS</span>';
     mb.addEventListener("click", () => this._openBrowser());
     this._el.presets.appendChild(mb);
-    if (!list.length) this._el.presetTitle.textContent = "Memory scan";
+    if (!list.length) this._el.presetTitle.textContent = "Input source · Playlists";
     this._presetMode = this._presetKey();
   }
 
@@ -1557,11 +1740,16 @@ class VintageStereoCard extends HTMLElement {
 
   _update(fromTick = false) {
     if (!this._built || !this._hass) return;
-    if (this._mode === "sonos" && !this._config.sonos.length) this._mode = "spotify";
+    // Valid modes: streamer (main player), tuner (radio), sonos.
+    const valid = [];
+    if (this._hasStreamer()) valid.push("streamer");
+    if (this._config.presets.length) valid.push("radio");
+    if (this._config.sonos.length) valid.push("sonos");
+    if (valid.length && !valid.includes(this._mode)) this._mode = valid[0];
     if (this._config.layout === "micro") {
       try {
         const m = localStorage.getItem(this._storeKey("mode"));
-        if ((m === "radio" && this._config.presets.length) || (m === "sonos" && this._config.sonos.length) || m === "spotify" || m === "device") {
+        if (["radio", "sonos", "streamer"].includes(m) && valid.includes(m)) {
           if (m !== this._mode) { this._mode = m; this._scaleMode = null; }
         }
       } catch (e) { /* ignore */ }
@@ -1583,21 +1771,15 @@ class VintageStereoCard extends HTMLElement {
     this.shadowRoot.querySelector(".power .led").classList.toggle("on", !off);
 
     // Indicators
-    this._setInd("spotify", !off && this._mode === "spotify");
-    this._setInd("device", !off && this._mode === "device");
-    this.shadowRoot.querySelector('[data-ind="device"]').style.display = this._splitSpotify() ? "" : "none";
+    this._setInd("streamer", !off && this._mode === "streamer");
     this._setInd("radio", !off && radio);
     this._setInd("sonos", !off && this._mode === "sonos");
     this._setInd("stereo", !off && playing);
     this._setInd("play", playing);
     this._setInd("pause", state === "paused");
     this._setInd("shuffle", !off && !radio && a.shuffle);
-    this._setInd("repeat", !off && !radio && a.repeat && a.repeat !== "off");
-    this._setInd("repeat1", !off && !radio && a.repeat === "one");
     this._setInd("mute", !off && a.is_volume_muted);
 
-    this._setLed("spotify", !radio);
-    this._setLed("radio", radio);
     this._setLed("play", playing);
     this.shadowRoot.querySelector('[data-key="play"]')?.classList.toggle("down", playing || state === "paused");
     this.shadowRoot.querySelector('[data-key="pause"]')?.classList.toggle("down", state === "paused");
@@ -1611,26 +1793,20 @@ class VintageStereoCard extends HTMLElement {
     if (repeatBtn) repeatBtn.hidden = radio || (feats > 0 && !(feats & 262144));
     this._setLed("repeat", !radio && a.repeat && a.repeat !== "off");
     this._setLed("mute", a.is_volume_muted);
-    const inputs = [{ id: "spotify", label: c.spotify_label || "Spotify" }];
-    if (this._splitSpotify()) inputs.push({ id: "device", label: this._deviceLabel() });
-    else if (this._mode === "device") { this._mode = "spotify"; }
-    if (c.presets.length) inputs.push({ id: "radio", label: c.tuner_label || "Tuner" });
-    if (c.sonos.length) inputs.push({ id: "sonos", label: c.sonos_label || "Sonos" });
+    const inputs = [];
+    if (valid.includes("streamer")) inputs.push({ id: "streamer", label: this._deviceLabel() });
+    if (valid.includes("sonos")) inputs.push({ id: "sonos", label: c.sonos_label || "Sonos" });
+    if (valid.includes("radio")) inputs.push({ id: "radio", label: c.tuner_label || "Tuner" });
     this._inSel.setOptions(inputs);
     this._inSel.setValue(inputs.findIndex((o) => o.id === this._mode), false);
     const labels = c.speaker_labels || {};
-    if (this._mode === "sonos") {
-      // In Sonos mode the SPEAKERS knob picks the Sonos room to control.
-      const rooms = c.sonos.map((id) => ({
-        id, label: labels[id] || this._hass.states[id]?.attributes?.friendly_name || id,
-      }));
-      this._spkSel.setTitle(c.speakers_title || "Speakers");
-      this._spkSel.setOptions(rooms);
-      this._spkSel.setValue(rooms.findIndex((o) => o.id === this._sonosRoom()), off);
+    if (this._mode !== "streamer") {
+      // Sonos rooms and the radio speaker are chosen with the SPEAKERS buttons.
+      this._spkSel.setOptions([]);
     } else {
       const spk = this._speakerList(a).map((src) => ({ id: src, label: labels[src] || src }));
       this._spkIsSource = !this._sourcesAreSpeakers(a);
-      this._spkSel.setTitle(this._spkIsSource ? c.source_title || "Source" : c.speakers_title || "Speakers");
+      this._spkSel.setTitle(c.source_title || "Source");
       this._spkSel.setOptions(spk);
       const pend = this._selPending;
       if (pend && (a.source === pend.src || Date.now() - pend.t > 4000)) this._selPending = null;
@@ -1641,6 +1817,7 @@ class VintageStereoCard extends HTMLElement {
     // Preset LEDs
     const cur = radio ? this._currentRadioPreset()
       : this._mode === "sonos" ? this._currentSonosPreset() : this._currentSpotifyPreset();
+    this._updateSpeakers(off);
     this._setInd("memory", !!cur && !off);
     [...this._el.presets.children].forEach((b, i) => b.querySelector(".led").classList.toggle("on", !off && cur?._i === i));
 
@@ -1681,7 +1858,7 @@ class VintageStereoCard extends HTMLElement {
         needle.style.left = `${Math.min(99.5, Math.max(0.5, pos * 100))}%`;
       }
     } else {
-      l1 = a.media_title || (state === "idle" ? "READY" : this._mode === "sonos" ? "SONOS" : "SPOTIFY");
+      l1 = a.media_title || (state === "idle" ? "READY" : this._mode === "sonos" ? "SONOS" : this._deviceLabel().toUpperCase());
       l2 = [a.media_artist, a.media_album_name].filter(Boolean).join(" · ") || a.source || "";
       const dur = Number(a.media_duration) || 0;
       let pos = Number(a.media_position) || 0;
@@ -1707,12 +1884,50 @@ class VintageStereoCard extends HTMLElement {
     }
     this._setText(this._el.l1, l1);
     this._setText(this._el.l2, l2);
+    if (this._el.analog) this._updateAnalog({ off, radio, playing, cur, l1, l2, a });
 
-    // Spectrum
-    if (c.show_spectrum) {
+    // Spectrum (also drives the analog VU meters)
+    if (c.show_spectrum || this._el.analog) {
       if (playing && !this._specTimer) this._startSpectrum();
       this._specPlaying = playing;
     }
+  }
+
+  /* ---------------- analog design ---------------- */
+
+  _updateAnalog({ off, radio, playing, cur, l1, l2, a }) {
+    const el = this._el;
+    el.analog.classList.toggle("lamp-off", off);
+    el.analog.classList.toggle("tuner", radio && !off);
+    // Dial needle: the station's frequency (or its preset slot) – it stays put on other inputs.
+    if (radio && cur) {
+      let pos;
+      if (cur.frequency != null && (cur.band || "FM").toUpperCase() === "FM") pos = fmPos(Number(cur.frequency));
+      else if (cur.frequency != null && (cur.band || "").toUpperCase() === "AM") pos = amPos(Number(cur.frequency));
+      else pos = 4 + ((cur._i + 0.5) / Math.max(1, this._config.presets.length)) * 92;
+      this._needlePos = Math.min(99, Math.max(1, pos));
+    }
+    el.needle.style.left = `${this._needlePos ?? 6}%`;
+    const tuned = radio && playing && !off;
+    el.analog.querySelector(".lamp.tuned").classList.toggle("on", tuned);
+    el.analog.querySelector(".lamp.stereo").classList.toggle("on", tuned);
+    const sig = tuned ? 4 + (Math.random() < 0.6 ? 1 : 0) : 0;
+    el.analog.querySelectorAll(".sig i").forEach((x, k) => x.classList.toggle("on", k < sig));
+    el.analog.querySelectorAll("[data-fn]").forEach((x) => {
+      const on = x.dataset.fn === "mute" ? !!a.is_volume_muted : x.dataset.fn === this._mode;
+      x.classList.toggle("on", on && !off);
+      x.hidden = x.dataset.fn !== "mute" && !this._inSel.options.some((o) => o.id === x.dataset.fn);
+    });
+    // Tape-label "display" and mechanical counter (elapsed seconds).
+    this._setText(el.tape1, off ? "" : l1);
+    this._setText(el.tape2, off ? "" : l2);
+    let secs = 0;
+    if (!radio && !off) {
+      secs = Number(a.media_position) || 0;
+      if (playing && a.media_position_updated_at) secs += (Date.now() - Date.parse(a.media_position_updated_at)) / 1000;
+    }
+    const digits = String(Math.floor(secs) % 1000).padStart(3, "0");
+    el.counter.forEach((d, k) => { if (d.textContent !== digits[k]) d.textContent = digits[k]; });
   }
 
   /* ---------------- spectrum analyser (decorative) ---------------- */
@@ -1738,6 +1953,14 @@ class VintageStereoCard extends HTMLElement {
         bar.firstElementChild.style.height = `${this._levels[i] * 100}%`;
         bar.lastElementChild.style.bottom = `calc(${this._peaks[i] * 100}% - 2px)`;
         bar.lastElementChild.style.opacity = this._peaks[i] > 0.02 ? 1 : 0;
+      }
+      if (this._el.vu?.length) {
+        const half = SPECTRUM_BARS / 2;
+        const avg = (from) => this._levels.slice(from, from + half).reduce((x, y) => x + y, 0) / half;
+        [avg(0), avg(half)].forEach((lv, ch) => {
+          const n = Math.round(Math.min(1, lv * 1.35) * VU_SEGS);
+          this._el.vu[ch].forEach((seg, k) => seg.classList.toggle("on", k < n));
+        });
       }
       if (!playing && !alive) this._stopSpectrum();
     }, 70);
@@ -1814,6 +2037,137 @@ class VintageStereoCard extends HTMLElement {
     });
   }
 
+  /* ---------------- SPEAKERS buttons (grouping) ---------------- */
+
+  _name(id) {
+    const labels = this._config.speaker_labels || {};
+    return labels[id] || this._hass?.states?.[id]?.attributes?.friendly_name || id;
+  }
+
+  /** Speakers offered for the current input (configurable per input, otherwise found automatically). */
+  _speakerCandidates() {
+    const c = this._config;
+    const ok = (id) => { const st = this._hass.states[id]; return st && st.state !== "unavailable"; };
+    let list;
+    if (this._mode === "sonos") {
+      list = Array.isArray(c.sonos_speakers) ? c.sonos_speakers : c.sonos;
+    } else if (this._mode === "radio") {
+      list = Array.isArray(c.tuner_speakers) ? c.tuner_speakers : this._radioCandidates();
+    } else {
+      const main = c.entity;
+      const pf = this._platform(main);
+      list = Array.isArray(c.streamer_speakers) ? c.streamer_speakers
+        : [main, ...this._mediaPlayers().filter((id) => id !== main && pf && this._platform(id) === pf)];
+    }
+    return list.filter(ok).slice(0, 8);
+  }
+
+  /** The player the current input plays on (group leader). */
+  _speakerMaster() {
+    if (this._mode === "sonos") return this._sonosRoom();
+    if (this._mode === "radio") return this._radioEntity();
+    return this._config.entity;
+  }
+
+  /** Members of the master's group (master first), from the player's group_members attribute. */
+  _speakerGroup(master) {
+    if (!master) return [];
+    const gm = this._hass.states[master]?.attributes?.group_members;
+    const group = Array.isArray(gm) && gm.includes(master) ? gm : [master];
+    return [master, ...group.filter((id) => id !== master)];
+  }
+
+  _setMaster(id) {
+    const key = this._mode === "sonos" ? "sonos_room" : this._mode === "radio" ? "radio_player" : null;
+    if (key) { try { localStorage.setItem(this._storeKey(key), id); } catch (e) { /* ignore */ } }
+  }
+
+  _updateSpeakers(off) {
+    const cands = this._speakerCandidates();
+    const show = cands.length > 1 || (this._mode === "radio" && cands.length > 0 && !this._config.radio_entity);
+    this._el.spkGroup.hidden = !show;
+    if (!show) return;
+    const key = `${this._mode}|${cands.join(",")}`;
+    if (this._spkKey !== key) {
+      this._spkKey = key;
+      this._el.spkBtns.innerHTML = "";
+      cands.forEach((id, i) => {
+        const b = document.createElement("button");
+        b.className = "btn spk";
+        b.dataset.id = id;
+        b.title = this._name(id);
+        b.innerHTML = '<span class="led"></span><span class="cap"></span><span class="lbl"></span>';
+        b.querySelector(".cap").textContent = String.fromCharCode(65 + i); // A, B, C …
+        b.querySelector(".lbl").textContent = this._name(id);
+        b.addEventListener("click", () => this._toggleSpeaker(id));
+        this._el.spkBtns.appendChild(b);
+      });
+    }
+    const master = this._speakerMaster();
+    const pend = this._spkPending && Date.now() - this._spkPending.t < 5000 ? this._spkPending.group : null;
+    const group = pend || this._speakerGroup(master);
+    [...this._el.spkBtns.children].forEach((b) => {
+      const on = group.includes(b.dataset.id);
+      b.querySelector(".led").classList.toggle("on", on && !off);
+      b.classList.toggle("master", b.dataset.id === master);
+    });
+  }
+
+  /**
+   * Tap a speaker button: join it to the playing speaker, or leave the group.
+   * When nothing is playing (or it can't be grouped) the tapped speaker becomes the main speaker.
+   */
+  _toggleSpeaker(id) {
+    const master = this._speakerMaster();
+    const group = this._speakerGroup(master);
+    const mst = this._hass.states[master];
+    const playing = mst && ["playing", "paused", "buffering"].includes(mst.state);
+    const canGroup = (eid) => ((this._hass.states[eid]?.attributes?.supported_features || 0) & 524288)
+      && this._platform(eid) && this._platform(eid) === this._platform(master);
+    const done = (g) => { this._spkPending = { group: g, t: Date.now() }; this._update(); };
+
+    if (!master) { this._setMaster(id); this._flashMsg("SPEAKER", this._name(id), 1600); done([id]); return; }
+
+    if (id === master) {
+      if (group.length < 2) { this._flashMsg("MAIN SPEAKER", this._name(id), 1600); return; }
+      if (this._mode === "streamer") { this._flashMsg("MAIN SPEAKER", "CAN'T BE REMOVED", 1800); return; }
+      // Hand the group over to the next speaker and drop this one.
+      const next = group[1];
+      this._setMaster(next);
+      this._call("unjoin", {}, id);
+      this._flashMsg("SPEAKER OFF", this._name(id), 1600);
+      done(group.filter((g) => g !== id));
+      return;
+    }
+
+    if (group.includes(id)) {
+      this._call("unjoin", {}, id);
+      this._flashMsg("SPEAKER OFF", this._name(id), 1600);
+      done(group.filter((g) => g !== id));
+      return;
+    }
+
+    if (playing && canGroup(id) && canGroup(master)) {
+      this._call("join", { group_members: [id] }, master);
+      this._flashMsg("SPEAKER ON", this._name(id), 1600);
+      done([...group, id]);
+      return;
+    }
+
+    if (this._mode === "streamer") {
+      this._flashMsg("CAN'T GROUP", this._name(id), 2000);
+      return;
+    }
+    // Not playing, or not groupable: move the input to this speaker instead.
+    this._setMaster(id);
+    this._flashMsg("SPEAKER", this._name(id), 1600);
+    if (this._mode === "radio" && playing) {
+      const cur = this._currentRadioPreset();
+      if (cur) setTimeout(() => this._playPreset(cur._i), 50);
+    }
+    done([id]);
+  }
+
   /* ---------------- function knob ---------------- */
 
   _functionOptions(a, radio) {
@@ -1821,16 +2175,13 @@ class VintageStereoCard extends HTMLElement {
     const has = (bit) => f === 0 || !!(f & bit);
     const opts = [{ id: "normal", label: "Normal" }];
     if (!radio && has(32768)) opts.push({ id: "random", label: "Random" });
-    if (!radio && has(262144)) opts.push({ id: "repeat", label: "Repeat" }, { id: "repeat1", label: "Rpt 1" });
     if (has(8)) opts.push({ id: "mute", label: "Muting" });
     return opts;
   }
 
   _functionValue(a) {
     if (a.is_volume_muted) return "mute";
-    if (a.repeat === "one") return "repeat1";
     if (a.shuffle) return "random";
-    if (a.repeat === "all") return "repeat";
     return "normal";
   }
 
@@ -1913,7 +2264,7 @@ class VintageStereoCard extends HTMLElement {
     const sourcesUsed = this._mode === "sonos" && !this._config.sonos_presets.length;
     if (sources.length && !sourcesUsed && !(this._speakerList(a).length && this._sourcesAreSpeakers(a))) {
       menus.push({
-        title: "Favorites / sources",
+        title: this._mode === "streamer" ? "Input source" : "Favorites / sources",
         expand: true,
         load: async () => sources.map((src) => ({
           title: src, play: true, run: () => { this._call("select_source", { source: src }); this._flashMsg(src, "LOADING...", 1400); },
@@ -1948,7 +2299,7 @@ class VintageStereoCard extends HTMLElement {
     }
     const libIsSpotify = this._isSpotifyEntity(this._activeEntityId());
     if (this._config.browse !== false && !(libIsSpotify && !spotOk)) {
-      menus.push({ title: "Media library", expand: true, load: () => this._browseLevel() });
+      menus.push({ title: "Library", expand: true, load: () => this._browseLevel() });
     }
     if (!menus.length) {
       menus.push({ title: spot && !spotOk ? "Spotify library unavailable" : "Nothing to browse", expand: false, play: false });
@@ -2039,7 +2390,7 @@ class VintageStereoCard extends HTMLElement {
         rowsEl.appendChild(r);
       }
     }
-    const path = [...br.stack.map((s) => s.title), br.title].slice(1).join(" › ") || "Memory scan";
+    const path = [...br.stack.map((s) => s.title), br.title].slice(1).join(" › ") || "Source / playlists";
     this._el.brSub.textContent = path;
     this._el.brPath.textContent = br.stack.length ? "◀ BACK" : "";
     this._el.brCount.textContent = n && !br.loading ? `${String(br.sel + 1).padStart(2, "0")}/${String(n).padStart(2, "0")}` : "--/--";
@@ -2185,7 +2536,7 @@ class VintageStereoCard extends HTMLElement {
     this._mode = mode;
     try { localStorage.setItem(this._storeKey("mode"), mode); } catch (e) { /* ignore */ }
     this._scaleMode = null;
-    const names = { radio: "TUNER", sonos: "SONOS", spotify: "SPOTIFY", device: this._deviceLabel().toUpperCase() };
+    const names = { radio: "TUNER", sonos: "SONOS", streamer: this._deviceLabel().toUpperCase() };
     this._flashMsg(names[mode] || mode.toUpperCase(), "", 1000);
   }
 
