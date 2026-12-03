@@ -1,5 +1,8 @@
 # Changelog
 
+## Unreleased
+- **Fix: analog VU meters were uneven between L and R.** L followed the bass bands and R the treble bands of the simulated spectrum. Both channels now follow the same programme level, with a small, slowly wandering stereo difference, fast attack and slow release.
+
 ## v2.0.0 – 2026-12-02
 ### New
 - **Analog design** (`style: analog`), inspired by early-80s silver hi-fi stacks. It has no digital display:

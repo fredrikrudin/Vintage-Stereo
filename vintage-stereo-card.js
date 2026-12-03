@@ -1955,12 +1955,19 @@ class VintageStereoCard extends HTMLElement {
         bar.lastElementChild.style.opacity = this._peaks[i] > 0.02 ? 1 : 0;
       }
       if (this._el.vu?.length) {
-        const half = SPECTRUM_BARS / 2;
-        const avg = (from) => this._levels.slice(from, from + half).reduce((x, y) => x + y, 0) / half;
-        [avg(0), avg(half)].forEach((lv, ch) => {
-          const n = Math.round(Math.min(1, lv * 1.35) * VU_SEGS);
+        // Both channels follow the same programme level (mean of all bands); each gets a small,
+        // slowly wandering stereo difference so L and R move together but not identically.
+        const mono = this._levels.reduce((x, y) => x + y, 0) / SPECTRUM_BARS;
+        this._vuBal = this._vuBal || [0, 0];
+        this._vuLvl = this._vuLvl || [0, 0];
+        for (let ch = 0; ch < 2; ch++) {
+          this._vuBal[ch] = this._vuBal[ch] * 0.85 + (Math.random() - 0.5) * 0.06;   // ±~4 %
+          const target = Math.min(1, mono * 1.3 * (1 + this._vuBal[ch]));
+          const cur = this._vuLvl[ch];
+          this._vuLvl[ch] = target > cur ? cur + (target - cur) * 0.6 : cur * 0.88;  // fast attack, slow release
+          const n = Math.round(this._vuLvl[ch] * VU_SEGS);
           this._el.vu[ch].forEach((seg, k) => seg.classList.toggle("on", k < n));
-        });
+        }
       }
       if (!playing && !alive) this._stopSpectrum();
     }, 70);
