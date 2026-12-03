@@ -5,7 +5,7 @@
  * License: CC BY-NC 4.0
  */
 
-const VS_VERSION = "2.0.0";
+const VS_VERSION = "2.0.1";
 
 /* ------------------------------------------------------------------ */
 /*  Seven-segment renderer                                             */
