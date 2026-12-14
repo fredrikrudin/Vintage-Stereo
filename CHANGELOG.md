@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v2.2.0 – 2026-12-14
 - **Cassette deck design** (`style: cassette`), modelled on an early-80s silver front-loading deck:
   - a door with a series name, a grey tinted window, a dark cassette with white reel hubs, a warm lamp, and a plate with screws, brand and model,
   - cream key slots with grey keys that slide down when pressed (PLAY and PAUSE stay down),
