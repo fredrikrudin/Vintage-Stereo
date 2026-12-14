@@ -1,12 +1,12 @@
 # Vintage Stereo Card
 
-A Home Assistant Lovelace card for a **network streamer** (WiiM/LinkPlay, Cast …), **Sonos** and **internet radio**, styled like a hi-fi receiver from the 1980s. There are two designs:
+A Home Assistant Lovelace card for a **network streamer** (WiiM/LinkPlay, Cast …), **Sonos** and **internet radio**, styled like a hi-fi receiver from the 1980s. There are three designs:
 
 - **Digital** (default) has a glowing VFD display, like a late-80s receiver.
 - **Cassette deck** looks like a single early-80s tape deck: a cassette with turning reels, piano keys, a counter and a level meter.
 - **Analog** has a radio dial with a glowing needle, LED VU meters, function lamps and a tape counter. It has no digital display, like an early-80s silver hi-fi stack.
 
-Both designs have rotary knobs, SPEAKERS buttons that can group speakers, cassette-deck transport keys and preset buttons with LEDs.
+All designs have rotary knobs, SPEAKERS buttons that can group speakers, cassette-deck transport keys and preset buttons with LEDs.
 
 ![Digital design – streamer](images/technics.png)
 
@@ -40,20 +40,23 @@ Both designs have rotary knobs, SPEAKERS buttons that can group speakers, casset
 |---|---|---|
 | ![Cassette black](images/cassette-black.png) | <img src="images/cassette-narrow.png" width="230"> | ![Cassette micro](images/cassette-micro.png) |
 
-The deck's parts do this:
+Modelled on an early-80s silver front-loading deck. The deck's parts do this:
 
 | On the deck | Does |
 |---|---|
-| Cassette | The title and artist are written on the label. The reels turn while playing, and the tape moves from the left to the right reel during the track. |
-| ◄◄ REW · ► PLAY · ❚❚ PAUSE · ►► F.F · ■ STOP | Transport. PLAY and PAUSE latch down. On the tuner, REW and F.F step between stations. |
-| ⏏ EJECT · MEMORY | Open ☰ Playlists (change tape: playlists, sources and stations). |
-| INPUT knob | Streamer, Sonos or Radio. |
-| OUTPUT LEVEL | Volume. |
-| DOLBY NR · REC MUTE | Random and muting. |
+| Cassette window | The cassette's reels turn while playing, and the tape moves from the left to the right reel during the track. The title and artist are printed on the cassette, and a warm lamp lights the window. |
+| EJECT · MEMORY | Open ☰ Playlists (change tape: playlists, sources and stations). |
+| ● REC · ► PLAY · ❚❚ PAUSE / ◄◄ REW · ■ STOP · ►► F.F | Piano keys in cream slots. PLAY and PAUSE stay down. On the radio input, REW and F.F step between stations. |
 | COUNTER · RESET | Elapsed seconds, which RESET sets to 000. |
-| TAPE RUN | Lights while playing. |
+| LEFT / RIGHT meter | An orange fluorescent level meter (simulated). |
+| DOLBY NR · REC MUTE · INPUT SELECTOR | Random, muting, and the next input. |
+| TAPE knob (INPUT) | Streamer, Sonos or Radio. |
+| LEVEL | Volume. |
+| TAPE RUN · POWER · PHONES · MIC | The run lamp, power, and decorative jacks. |
 
+The text on the door is set with `series` (default `Vintage series`), `brand` and `model`.
 
+### Inputs and speakers
 
 | Tuner – local Sveriges Radio (`tuner_source: local`) | Sonos – favorites as presets |
 |---|---|
