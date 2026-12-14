@@ -10,7 +10,7 @@
   - a TAPE knob as the input selector (Streamer / Sonos / Radio) and a LEVEL knob for volume,
   - a TAPE RUN lamp, POWER with OFF/ON, PHONES and MIC jacks, a METAL badge, and the SPEAKERS buttons.
 
-  It works in standard, compact and micro layouts. New option `series`.
+  It works in standard, compact and micro layouts. On narrow cards the level meter sits at the top, above the cassette. New option `series`.
 
 ## v2.1.0 – 2026-12-14
 - **Fix: the FUNCTION and SOURCE knobs could point between positions.** If the player reported a state the knob has no position for (for example shuffle on a WiiM that can't set shuffle), the pointer ended up beside the first position. FUNCTION now points at NORMAL in that case. SOURCE adds the playing source (for example *Network*) as a position when it is missing from the player's source list.

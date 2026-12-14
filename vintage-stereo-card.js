@@ -450,7 +450,10 @@ ha-card { display:block; contain:inline-size; min-width:0;
   .cd-mic { display:none; }
 }
 @container (max-width: 560px) {
-  .cdeck { grid-template-columns:1fr; grid-template-areas:"well" "keys" "right" "left" "spk"; }
+  /* level meter on top, above the cassette */
+  .cdeck { grid-template-columns:1fr; grid-template-areas:"meter" "well" "keys" "mem" "bottom" "left" "spk"; }
+  .cd-right, .cd-top { display:contents; }
+  .cd-meter { grid-area:meter; } .cd-memory { grid-area:mem; } .cd-bottom { grid-area:bottom; }
   .cd-keys { align-items:center; }
   .cd-top { flex-direction:column-reverse; align-items:stretch; }
   .cd-memory { flex-direction:row; justify-content:center; }
