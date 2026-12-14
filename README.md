@@ -3,6 +3,7 @@
 A Home Assistant Lovelace card for a **network streamer** (WiiM/LinkPlay, Cast …), **Sonos** and **internet radio**, styled like a hi-fi receiver from the 1980s. There are two designs:
 
 - **Digital** (default) has a glowing VFD display, like a late-80s receiver.
+- **Cassette deck** looks like a single early-80s tape deck: a cassette with turning reels, piano keys, a counter and a level meter.
 - **Analog** has a radio dial with a glowing needle, LED VU meters, function lamps and a tape counter. It has no digital display, like an early-80s silver hi-fi stack.
 
 Both designs have rotary knobs, SPEAKERS buttons that can group speakers, cassette-deck transport keys and preset buttons with LEDs.
@@ -31,7 +32,28 @@ Both designs have rotary knobs, SPEAKERS buttons that can group speakers, casset
 
 <img src="images/analog-narrow.png" alt="Analog, narrow column" width="300"> <img src="images/analog-tuner-narrow.png" alt="Analog tuner, narrow column" width="300">
 
-### Inputs and speakers
+### Cassette deck design (`style: cassette`)
+
+![Cassette deck](images/cassette.png)
+
+| Black (`theme: technics`) | Narrow column | Micro (`layout: micro`) |
+|---|---|---|
+| ![Cassette black](images/cassette-black.png) | <img src="images/cassette-narrow.png" width="230"> | ![Cassette micro](images/cassette-micro.png) |
+
+The deck's parts do this:
+
+| On the deck | Does |
+|---|---|
+| Cassette | The title and artist are written on the label. The reels turn while playing, and the tape moves from the left to the right reel during the track. |
+| ◄◄ REW · ► PLAY · ❚❚ PAUSE · ►► F.F · ■ STOP | Transport. PLAY and PAUSE latch down. On the tuner, REW and F.F step between stations. |
+| ⏏ EJECT · MEMORY | Open ☰ Playlists (change tape: playlists, sources and stations). |
+| INPUT knob | Streamer, Sonos or Radio. |
+| OUTPUT LEVEL | Volume. |
+| DOLBY NR · REC MUTE | Random and muting. |
+| COUNTER · RESET | Elapsed seconds, which RESET sets to 000. |
+| TAPE RUN | Lights while playing. |
+
+
 
 | Tuner – local Sveriges Radio (`tuner_source: local`) | Sonos – favorites as presets |
 |---|---|
@@ -116,7 +138,7 @@ A fuller example:
 
 ```yaml
 type: custom:vintage-stereo-card
-style: analog                              # digital | analog
+style: analog                              # digital | analog | cassette
 theme: silver                              # technics | onkyo | silver | champagne
 layout: standard                           # standard | compact | micro
 entity: media_player.wiim_vardagsrum       # the streamer
@@ -134,8 +156,8 @@ presets:                                   # extra radio stations, after the loc
 
 | Option | Default | Description |
 |---|---|---|
-| `style` | `digital` | `digital` (VFD display) or `analog` (dial, LED VU meters, tape label, counter). |
-| `theme` | `technics` (`silver` for analog) | The finish: `technics`, `onkyo`, `silver` or `champagne`. |
+| `style` | `digital` | `digital` (VFD display), `analog` (dial, LED VU meters, tape label, counter) or `cassette` (a tape deck). |
+| `theme` | `technics` (`silver` for analog and cassette) | The finish: `technics`, `onkyo`, `silver` or `champagne`. |
 | `layout` | `standard` | `compact` gives about half the height. `micro` shows the display only: tap to play/pause, hold for the full receiver in a popup. |
 | `popup_layout` | `standard` | The layout of the popup opened from the micro card. |
 | `width` | `auto` | `auto` follows the card width. `wide` always uses the full-width design, scaled to fit. `narrow` always uses the stacked design. |

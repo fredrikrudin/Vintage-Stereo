@@ -203,7 +203,7 @@ wb.onclick = () => { width = { auto: "wide", wide: "narrow", narrow: "auto" }[wi
 tb.appendChild(wb);
 const sb = document.createElement("button");
 sb.textContent = "style: " + style;
-sb.onclick = () => { style = style === "analog" ? "digital" : "analog"; sb.textContent = "style: " + style; listeners.clear(); mount(); };
+sb.onclick = () => { style = { digital: "analog", analog: "cassette", cassette: "digital" }[style]; sb.textContent = "style: " + style; listeners.clear(); mount(); };
 tb.appendChild(sb);
 mount();
 </script>

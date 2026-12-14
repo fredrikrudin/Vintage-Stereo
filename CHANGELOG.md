@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+- **Cassette deck design** (`style: cassette`), inspired by early-80s silver tape decks:
+  - a cassette with a handwritten label (title and artist) and reels that turn while playing; the tape pack moves from the left to the right reel during the track,
+  - piano keys REW, PLAY, PAUSE, F.F, STOP and REC; PLAY and PAUSE latch down,
+  - EJECT and MEMORY open the playlists, sources and stations list,
+  - a mechanical counter with RESET, a TAPE RUN LED and a level meter,
+  - DOLBY NR and REC MUTE buttons for random and muting, an INPUT knob (Streamer / Sonos / Radio), an OUTPUT LEVEL knob for volume, and the SPEAKERS buttons.
+
+  It works in standard, compact and micro layouts. In micro, only the cassette is shown: tap to play/pause, hold for the full deck.
+
 ## v2.1.0 – 2026-12-14
 - **Fix: the FUNCTION and SOURCE knobs could point between positions.** If the player reported a state the knob has no position for (for example shuffle on a WiiM that can't set shuffle), the pointer ended up beside the first position. FUNCTION now points at NORMAL in that case. SOURCE adds the playing source (for example *Network*) as a position when it is missing from the player's source list.
 - **Playlists via Music Assistant.** The card finds the Music Assistant player for the streamer or Sonos room (same device or same name) and adds **Playlists** and **Music library** to ☰ PLAYLISTS. Items are played through Music Assistant on that speaker. Options: `ma_entity`, `ma_entities`, `music_assistant: false`.

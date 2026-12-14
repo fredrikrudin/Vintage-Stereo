@@ -335,6 +335,103 @@ ha-card { display:block; contain:inline-size; min-width:0;
   .fnlamps div { gap:8px; flex-wrap:wrap; }
 }
 
+/* --- cassette deck design ----------------------------------------- */
+.cassette-style .head, .cassette-style .main, .cassette-style .controls, .cassette-style .footer { display:none; }
+.cdeck { display:grid; grid-template-columns:auto minmax(280px, 1.3fr) auto minmax(220px, 1fr); grid-template-areas:"left well keys right" "spk spk spk spk";
+  gap:12px 18px; align-items:start; padding:4px 2px; }
+.cdeck small { font-size:7.5px; letter-spacing:.12em; color:var(--label); text-transform:uppercase; white-space:nowrap; }
+.cd-left { grid-area:left; display:flex; flex-direction:column; align-items:center; gap:6px; padding-top:2px; }
+.cd-run { display:flex; flex-direction:column; align-items:center; gap:3px; margin-bottom:6px; }
+.cd-led { width:14px; height:4px; border-radius:1px; background:#3a1310; box-shadow:inset 0 1px 1px rgba(0,0,0,.6); }
+.cd-led.on { background:#ff3b2f; box-shadow:0 0 5px #ff3b2f, 0 0 10px #ff3b2f; }
+.cd-power { all:unset; cursor:pointer; width:46px; height:14px; border-radius:2px; position:relative;
+  background:linear-gradient(180deg, var(--btn1), var(--btn2)); box-shadow:0 2px 0 rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.4); }
+.cd-power.on { transform:translateY(1px); box-shadow:0 1px 0 rgba(0,0,0,.5), inset 0 1px 2px rgba(0,0,0,.3); }
+.cd-left .phones { margin-top:8px; width:24px; height:24px; }
+
+.cd-well { grid-area:well; }
+.cd-door { position:relative; padding:20px 14px 10px; border-radius:3px;
+  background:linear-gradient(180deg, var(--knob1), var(--knob2)); box-shadow:inset 0 0 0 1px rgba(0,0,0,.25), 0 1px 2px rgba(0,0,0,.4); }
+.cd-series { position:absolute; top:5px; left:0; right:0; text-align:center; font:italic 700 10px "Georgia", serif; letter-spacing:.04em; color:#2b2f36; }
+.cd-model { display:flex; align-items:baseline; gap:10px; margin-top:8px; font-size:8px; letter-spacing:.14em; color:#2b2f36; }
+.cd-model b { font:italic 800 14px "Georgia", serif; letter-spacing:0; }
+.cassette { position:relative; border-radius:6px; padding:8px 12px 10px; background:linear-gradient(180deg, #4a4d52, #2f3135);
+  box-shadow:inset 0 0 0 2px rgba(0,0,0,.45), inset 0 2px 6px rgba(0,0,0,.5), 0 0 0 4px rgba(20,22,25,.85), 0 0 0 5px rgba(255,255,255,.25); }
+.cassette::before { content:""; position:absolute; inset:-4px; border-radius:8px; pointer-events:none;
+  background:linear-gradient(160deg, rgba(255,255,255,.18), rgba(255,255,255,0) 40%); }
+.cs-label { padding:3px 8px 4px; border-radius:2px; color:#2b3a78; font-family:"Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
+  background:repeating-linear-gradient(180deg, transparent 0 11px, rgba(120,90,60,.2) 11px 12px), linear-gradient(180deg, #f3ead2, #e3d6b4); }
+.cs-label .cs-t1, .cs-label .cs-t2 { white-space:nowrap; overflow:hidden; }
+.cs-label .cs-t1 > span, .cs-label .cs-t2 > span { display:inline-block; }
+.cs-label .scroll > span { padding-left:100%; animation:vs-marquee var(--dur, 12s) linear infinite; }
+.cs-t1 { font-size:13px; line-height:16px; font-weight:700; } .cs-t2 { font-size:10px; line-height:13px; opacity:.85; min-height:13px; }
+.cs-window { position:relative; margin:8px auto 0; width:78%; height:46px; border-radius:23px; display:flex; justify-content:space-between; align-items:center; padding:0 8px;
+  background:rgba(20,16,12,.75); box-shadow:inset 0 1px 4px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.12); }
+.cs-tape { position:absolute; left:30%; right:30%; top:50%; height:12px; margin-top:-6px; background:linear-gradient(180deg, #3b2617, #241509); opacity:.9; }
+.reel { position:relative; width:40px; height:40px; z-index:1; }
+.reel .pack { position:absolute; left:50%; top:50%; width:var(--pack, 75%); height:var(--pack, 75%); transform:translate(-50%,-50%);
+  border-radius:50%; background:radial-gradient(circle, #5a3a22 0 40%, #3a2414 70%, #2a190d); transition:width 1s, height 1s; }
+.reel .hub { position:absolute; inset:11px; border-radius:50%; background:#f1f1ef; box-shadow:0 0 0 2px rgba(0,0,0,.35); }
+.reel .hub i { position:absolute; left:50%; top:50%; width:3px; height:7px; margin:-3.5px 0 0 -1.5px; background:#f1f1ef; border-radius:1px; }
+.reel .hub i:nth-child(1) { transform:rotate(0deg) translateY(-7px); } .reel .hub i:nth-child(2) { transform:rotate(60deg) translateY(-7px); }
+.reel .hub i:nth-child(3) { transform:rotate(120deg) translateY(-7px); } .reel .hub i:nth-child(4) { transform:rotate(180deg) translateY(-7px); }
+.reel .hub i:nth-child(5) { transform:rotate(240deg) translateY(-7px); } .reel .hub i:nth-child(6) { transform:rotate(300deg) translateY(-7px); }
+.reel .hub::after { content:""; position:absolute; inset:5px; border-radius:50%; background:#2a2a2a; }
+.reel.run .hub { animation:vs-reel 1.6s linear infinite; }
+@keyframes vs-reel { to { transform:rotate(360deg); } }
+.cs-side { position:absolute; left:10px; bottom:6px; font:700 11px sans-serif; color:#d8d8d8; }
+.cdeck.off .cassette { filter:brightness(.8); }
+
+.cd-keys { grid-area:keys; display:flex; flex-direction:column; gap:10px; }
+.cd-row { display:flex; gap:8px; align-items:flex-end; }
+.cd-k { display:flex; flex-direction:column; align-items:center; gap:3px; }
+.pkey { all:unset; cursor:pointer; width:38px; height:50px; border-radius:2px; display:flex; align-items:flex-start; justify-content:center; padding-top:6px; box-sizing:border-box;
+  color:transparent; font-size:0;
+  background:linear-gradient(180deg, var(--knob1) 0 8px, #1d1e20 8px, #0f1011); box-shadow:0 3px 0 #050506, 0 4px 4px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.6);
+  transition:transform .06s, box-shadow .06s; -webkit-tap-highlight-color:transparent; }
+.pkey:active, .pkey.pressed, .pkey.down { transform:translateY(3px); box-shadow:0 0 0 #050506, 0 1px 2px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.6); }
+.pkey.down { background:linear-gradient(180deg, var(--knob2) 0 8px, #1d1e20 8px, #0f1011); }
+.pkey:focus-visible, .flat:focus-visible, .mini:focus-visible { outline:1px solid var(--vfd); outline-offset:2px; }
+.cd-top { align-items:center; }
+.cd-counter { display:flex; flex-direction:column; align-items:center; gap:3px; }
+.cd-counter .counter { padding:3px 5px; }
+.mini { all:unset; cursor:pointer; width:14px; height:14px; border-radius:2px; background:linear-gradient(180deg, #2a2a2c, #0f0f10); box-shadow:0 2px 0 #000; }
+.mini:active { transform:translateY(2px); box-shadow:none; }
+
+.cd-right { grid-area:right; display:flex; flex-direction:column; gap:12px; min-width:0; }
+.cd-meter { display:grid; gap:3px; padding:8px 10px; border-radius:3px; background:linear-gradient(180deg, #1a0d0d, #0d0707);
+  box-shadow:inset 0 2px 5px rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.3); }
+.cd-meter .vu b { color:#d38b80; }
+.cd-flat { display:flex; gap:12px; justify-content:space-between; }
+.cd-flat > div { display:flex; flex-direction:column; align-items:center; gap:3px; }
+.flat { all:unset; cursor:pointer; position:relative; width:44px; height:13px; border-radius:2px;
+  background:linear-gradient(180deg, var(--btn1), var(--btn2)); box-shadow:0 2px 0 rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.4); }
+.flat:active { transform:translateY(2px); box-shadow:0 0 0 rgba(0,0,0,.5); }
+.flat .led { position:absolute; right:4px; top:4px; width:5px; height:5px; }
+.cd-flat small:last-child { color:var(--label-dim); }
+.cd-knobs { display:flex; justify-content:space-around; align-items:flex-end; gap:8px; }
+.cd-knobs .rsel { zoom:.8; } .cd-knobs .knob-col { zoom:.78; }
+.cd-knobs .knob-minmax { display:none; }
+.cd-speakers { grid-area:spk; }
+.cd-speakers .spk-group { border-top:1px solid color-mix(in srgb, var(--label) 14%, transparent); padding-top:8px; }
+
+@container (max-width: 820px) {
+  .cdeck { grid-template-columns:auto 1fr; grid-template-areas:"left well" "keys right" "spk spk"; }
+}
+@container (max-width: 520px) {
+  .cdeck { grid-template-columns:1fr; grid-template-areas:"well" "keys" "right" "left" "spk"; justify-items:stretch; }
+  .cd-keys { align-items:center; }
+  .cd-left { flex-direction:row; justify-content:center; gap:10px; }
+  .cd-left .cd-run { margin:0; } .cd-left .phones { margin:0; }
+}
+.compact .cs-window { height:38px; } .compact .reel { width:32px; height:32px; } .compact .reel .hub { inset:9px; }
+.compact .pkey { width:32px; height:40px; }
+
+.micro .cdeck { grid-template-columns:1fr; grid-template-areas:"well"; padding:0; }
+.micro .cdeck > :not(.cd-well) { display:none; }
+.micro .cd-door { padding:16px 10px 8px; } .micro .cd-model { display:none; }
+.cassette { max-width:520px; margin:0 auto; }
+
 /* --- memory scan browser popup ----------------------------------- */
 .browser { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; gap:10px; padding:14px 16px 12px;
   background:
@@ -745,6 +842,61 @@ function kmBetween(lat1, lon1, lat2, lon2) {
   return 12742 * Math.asin(Math.sqrt(a));
 }
 
+/* Cassette deck design: one tape deck – cassette window with turning reels, piano keys, counter, level meter. */
+const REEL = `<div class="reel"><div class="pack"></div><div class="hub"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>`;
+const CASSETTE_DECK = (vu) => `
+          <div class="cdeck">
+            <div class="cd-left">
+              <div class="cd-run"><span class="cd-led" data-el="taperun"></span><small>TAPE RUN</small></div>
+              <button class="cd-power" data-act="power" title="Power / standby"><span></span></button>
+              <small>POWER</small>
+              <div class="phones"></div><small>PHONES</small>
+            </div>
+            <div class="cd-well">
+              <div class="cd-door">
+                <div class="cd-series"></div>
+                <div class="cassette">
+                  <div class="cs-label">
+                    <div class="cs-t1" data-el="tape1"><span></span></div>
+                    <div class="cs-t2" data-el="tape2"><span></span></div>
+                  </div>
+                  <div class="cs-window">${REEL}<div class="cs-tape"></div>${REEL}</div>
+                  <div class="cs-side">A</div>
+                </div>
+                <div class="cd-model"><b class="cd-brand"></b><span>STEREO CASSETTE DECK</span><span class="cd-mno"></span></div>
+              </div>
+            </div>
+            <div class="cd-keys">
+              <div class="cd-row cd-top">
+                <div class="cd-k"><small>EJECT</small><button class="pkey" data-act="browse" title="Eject – choose a playlist or station">⏏</button></div>
+                <div class="cd-counter"><small>COUNTER</small><div class="counter"><b>0</b><b>0</b><b>0</b></div></div>
+                <div class="cd-k"><small>RESET</small><button class="mini" data-act="counter-reset" title="Reset counter"></button></div>
+              </div>
+              <div class="cd-row">
+                <div class="cd-k"><small>● REC</small><button class="pkey rec" data-act="rec" title="Record">●</button></div>
+                <div class="cd-k"><small>► PLAY</small><button class="pkey" data-act="play" data-key="play" title="Play">►</button></div>
+                <div class="cd-k"><small>❚❚ PAUSE</small><button class="pkey" data-act="pause" data-key="pause" title="Pause">❚❚</button></div>
+              </div>
+              <div class="cd-row">
+                <div class="cd-k"><small>◄◄ REW</small><button class="pkey" data-act="prev" title="Rewind / previous">◄◄</button></div>
+                <div class="cd-k"><small>■ STOP</small><button class="pkey" data-act="stop" title="Stop">■</button></div>
+                <div class="cd-k"><small>►► F.F</small><button class="pkey" data-act="next" title="Fast forward / next">►►</button></div>
+              </div>
+            </div>
+            <div class="cd-right">
+              <div class="cd-meter">
+                ${vu}
+              </div>
+              <div class="cd-flat">
+                <div><small>DOLBY NR</small><button class="flat" data-act="shuffle"><span class="led" data-cd="shuffle"></span></button><small>RANDOM</small></div>
+                <div><small>REC MUTE</small><button class="flat" data-act="mute"><span class="led" data-cd="mute"></span></button><small>MUTING</small></div>
+                <div><small>MEMORY</small><button class="flat" data-act="browse"><span class="led" style="visibility:hidden"></span></button><small>PLAYLISTS</small></div>
+              </div>
+              <div class="cd-knobs"><div data-slot="input"></div><div data-slot="volume"></div></div>
+            </div>
+            <div class="cd-speakers" data-slot="speakers"></div>
+          </div>`;
+
 const SPECTRUM_BARS = 14;
 const VU_SEGS = 16;
 const FM_MARKS = [88, 90, 92, 94, 96, 98, 100, 102, 104, 106, 108];
@@ -921,6 +1073,7 @@ class VintageStereoCard extends HTMLElement {
               options: [
                 { value: "digital", label: "Digital – VFD display (late 80s)" },
                 { value: "analog", label: "Analog – dial, LED VU meters (early 80s)" },
+                { value: "cassette", label: "Cassette deck – tape, reels and piano keys" },
               ],
             },
           },
@@ -1018,7 +1171,7 @@ class VintageStereoCard extends HTMLElement {
         return { ...p, _i: i };
       });
     this._config = {
-      theme: config.style === "analog" ? "silver" : "technics",
+      theme: config.style === "analog" || config.style === "cassette" ? "silver" : "technics",
       brand: "Vintage",
       model: "VS-880",
       show_spectrum: true,
@@ -1350,6 +1503,7 @@ class VintageStereoCard extends HTMLElement {
     const presets = this._presetList();
     const compact = c.layout === "compact" || c.layout === "micro";
     const analog = c.style === "analog";
+    const cass = c.style === "cassette";
     const volKnob = `
             <div class="knob-col">
               <div class="knob-wrap" tabindex="0" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="100">
@@ -1365,7 +1519,11 @@ class VintageStereoCard extends HTMLElement {
     this.shadowRoot.innerHTML = `
       <style>${STYLE}</style>
       <ha-card>
-        <div class="unit theme-${["technics", "onkyo", "silver", "champagne"].includes(c.theme) ? c.theme : "technics"}${compact ? " compact" : ""}${c.layout === "micro" ? " micro" : ""}${analog ? " analog-style" : ""}">
+        <div class="unit theme-${["technics", "onkyo", "silver", "champagne"].includes(c.theme) ? c.theme : "technics"}${compact ? " compact" : ""}${c.layout === "micro" ? " micro" : ""}${analog ? " analog-style" : ""}${cass ? " cassette-style" : ""}">
+          ${cass ? CASSETTE_DECK(`
+                <div class="vu"><b>L</b><div class="vu-bar">${Array.from({ length: VU_SEGS }, () => "<i></i>").join("")}</div></div>
+                <div class="vu"><b>R</b><div class="vu-bar">${Array.from({ length: VU_SEGS }, () => "<i></i>").join("")}</div></div>
+                <div class="vu-scale"><span>-20</span><span>-10</span><span>-5</span><span>0</span><span>+3</span></div>`) : ""}
           <div class="head">
             <div class="brand"></div>
             <div class="model"><span>Quartz Synthesizer Stereo Receiver</span><b></b></div>
@@ -1424,7 +1582,7 @@ class VintageStereoCard extends HTMLElement {
               <div class="btns" data-el="spk-btns"></div>
             </div>
 
-            ${c.transport_style === "buttons" ? `
+            ${cass ? "" : c.transport_style === "buttons" ? `
             <div class="group">
               <div class="group-title" data-el="transport-title">Transport</div>
               <div class="btns">
@@ -1524,11 +1682,29 @@ class VintageStereoCard extends HTMLElement {
     this._bindBrowser();
     this._applyWidth();
     if (c.layout === "micro") {
-      this._bindMicro(analog ? $(".analog") : $(".vfd"));
+      this._bindMicro(cass ? $(".cassette") : analog ? $(".analog") : $(".vfd"));
     } else {
       const tap = analog ? $(".tape .label") : $(".texts");
       tap.addEventListener("click", () => this._openBrowser());
       tap.style.cursor = "pointer";
+    }
+    if (cass) {
+      const deck = $(".cdeck");
+      deck.querySelector('[data-slot="input"]').appendChild($('[data-el="in-sel"]'));
+      const vol = $(".knob-col");
+      vol.querySelector(".knob-label").textContent = "OUTPUT LEVEL";
+      deck.querySelector('[data-slot="volume"]').appendChild(vol);
+      deck.querySelector('[data-slot="speakers"]').appendChild($('[data-el="spk-group"]'));
+      deck.querySelector(".cd-series").textContent = c.brand || "Vintage";
+      deck.querySelector(".cd-brand").textContent = c.brand || "Vintage";
+      deck.querySelector(".cd-mno").textContent = c.model || "VS-880";
+      this._el.cdeck = deck;
+      this._el.reels = [...deck.querySelectorAll(".reel")];
+      this._el.taperun = deck.querySelector('[data-el="taperun"]');
+      this._el.tape1 = deck.querySelector('[data-el="tape1"]');
+      this._el.tape2 = deck.querySelector('[data-el="tape2"]');
+      this._el.counter = [...deck.querySelectorAll(".counter b")];
+      this._el.vu = [...deck.querySelectorAll(".vu-bar")].map((b) => [...b.children]);
     }
     this._inSel = new RotarySelector($('[data-el="in-sel"]'), c.input_title || "Input", (i) => {
       const id = this._inSel.options[i]?.id;
@@ -1889,9 +2065,10 @@ class VintageStereoCard extends HTMLElement {
     this._setText(this._el.l1, l1);
     this._setText(this._el.l2, l2);
     if (this._el.analog) this._updateAnalog({ off, radio, playing, cur, l1, l2, a });
+    if (this._el.cdeck) this._updateDeck({ off, radio, playing, l1, l2, a, state });
 
     // Spectrum (also drives the analog VU meters)
-    if (c.show_spectrum || this._el.analog) {
+    if (c.show_spectrum || this._el.vu?.length) {
       if (playing && !this._specTimer) this._startSpectrum();
       this._specPlaying = playing;
     }
@@ -1932,6 +2109,37 @@ class VintageStereoCard extends HTMLElement {
     }
     const digits = String(Math.floor(secs) % 1000).padStart(3, "0");
     el.counter.forEach((d, k) => { if (d.textContent !== digits[k]) d.textContent = digits[k]; });
+  }
+
+  /* ---------------- cassette deck design ---------------- */
+
+  _updateDeck({ off, radio, playing, l1, l2, a, state }) {
+    const el = this._el;
+    el.cdeck.classList.toggle("off", off);
+    el.taperun.classList.toggle("on", playing);
+    el.cdeck.querySelector(".cd-power").classList.toggle("on", !off);
+    // Reels turn while playing; the tape pack moves from the left to the right reel over the track.
+    let p = 0.5, secs = 0;
+    if (!radio && !off) {
+      secs = Number(a.media_position) || 0;
+      if (playing && a.media_position_updated_at) secs += (Date.now() - Date.parse(a.media_position_updated_at)) / 1000;
+      const dur = Number(a.media_duration) || 0;
+      if (dur) p = Math.min(1, Math.max(0, secs / dur));
+    }
+    el.reels.forEach((r, i) => {
+      r.classList.toggle("run", playing);
+      const share = i === 0 ? 1 - p : p;
+      r.querySelector(".pack").style.setProperty("--pack", `${(0.55 + share * 0.45) * 100}%`);
+    });
+    this._setText(el.tape1, off ? "" : l1);
+    this._setText(el.tape2, off ? "" : l2);
+    const shown = Math.max(0, Math.floor(secs) - (this._counterZero || 0));
+    const digits = String(shown % 1000).padStart(3, "0");
+    el.counter.forEach((d, k) => { if (d.textContent !== digits[k]) d.textContent = digits[k]; });
+    const sh = el.cdeck.querySelector('[data-cd="shuffle"]');
+    sh.classList.toggle("on", !!a.shuffle && !radio && !off);
+    sh.closest("div").style.visibility = radio ? "hidden" : "";
+    el.cdeck.querySelector('[data-cd="mute"]').classList.toggle("on", !!a.is_volume_muted && !off);
   }
 
   /* ---------------- spectrum analyser (decorative) ---------------- */
@@ -2896,6 +3104,15 @@ class VintageStereoCard extends HTMLElement {
         break;
       }
       case "browse": this._openBrowser(); break;
+      case "rec": this._flashMsg("REC", "RECORD INHIBITED", 1200); break;
+      case "counter-reset": {
+        const a2 = this._stateObj()?.attributes || {};
+        let secs = Number(a2.media_position) || 0;
+        if (this._stateObj()?.state === "playing" && a2.media_position_updated_at) secs += (Date.now() - Date.parse(a2.media_position_updated_at)) / 1000;
+        this._counterZero = Math.floor(secs);
+        this._update();
+        break;
+      }
       case "mute":
         this._call("volume_mute", { is_volume_muted: !a.is_volume_muted });
         break;
