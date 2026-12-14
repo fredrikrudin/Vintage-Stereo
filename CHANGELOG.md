@@ -1,5 +1,15 @@
 # Changelog
 
+## v2.2.1 – 2026-12-14
+- **Cassette deck redesigned** after an early-80s silver front-loading deck:
+  - a door with a series name (`series`), a grey tinted window, a dark cassette with white hubs and a warm lamp, and a plate with screws,
+  - cream key slots with sliding grey keys,
+  - an orange fluorescent LEFT/RIGHT meter with the scale -20 … 8+ (on narrow cards at the top, above the cassette),
+  - MEMORY with OFF/ON and a REC lamp,
+  - DOLBY NR, REC MUTE and INPUT SELECTOR buttons,
+  - a TAPE knob for input (Streamer / Sonos / Radio) and a LEVEL knob for volume,
+  - POWER OFF/ON, PHONES and MIC jacks, and a METAL badge.
+
 ## v2.2.0 – 2026-12-14
 - **Cassette deck design** (`style: cassette`), modelled on an early-80s silver front-loading deck:
   - a door with a series name, a grey tinted window, a dark cassette with white reel hubs, a warm lamp, and a plate with screws, brand and model,
