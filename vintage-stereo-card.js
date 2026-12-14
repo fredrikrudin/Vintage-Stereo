@@ -1805,6 +1805,10 @@ class VintageStereoCard extends HTMLElement {
       this._spkSel.setOptions([]);
     } else {
       const spk = this._speakerList(a).map((src) => ({ id: src, label: labels[src] || src }));
+      // The playing source may be missing from source_list (e.g. "Network", "Spotify"): add it, so the knob points at it.
+      if (spk.length >= 2 && spk.length < 10 && a.source && !spk.some((o) => o.id === a.source)) {
+        spk.push({ id: a.source, label: labels[a.source] || a.source });
+      }
       this._spkIsSource = !this._sourcesAreSpeakers(a);
       this._spkSel.setTitle(c.source_title || "Source");
       this._spkSel.setOptions(spk);
@@ -2201,7 +2205,9 @@ class VintageStereoCard extends HTMLElement {
       if (pend.id === v || Date.now() - pend.t > 4000) this._fnPending = null;
       else v = pend.id;
     }
-    this._fnSel.setValue(opts.findIndex((o) => o.id === v), off);
+    // A state the knob has no position for (e.g. shuffle on a player that can't set it) shows as NORMAL.
+    const idx = opts.findIndex((o) => o.id === v);
+    this._fnSel.setValue(idx >= 0 ? idx : 0, off);
   }
 
   _selectFunction(i) {
