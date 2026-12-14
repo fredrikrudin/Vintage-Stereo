@@ -335,102 +335,138 @@ ha-card { display:block; contain:inline-size; min-width:0;
   .fnlamps div { gap:8px; flex-wrap:wrap; }
 }
 
-/* --- cassette deck design ----------------------------------------- */
+/* --- cassette deck design (early-80s silver deck) ----------------- */
 .cassette-style .head, .cassette-style .main, .cassette-style .controls, .cassette-style .footer { display:none; }
-.cdeck { display:grid; grid-template-columns:auto minmax(280px, 1.3fr) auto minmax(220px, 1fr); grid-template-areas:"left well keys right" "spk spk spk spk";
-  gap:12px 18px; align-items:start; padding:4px 2px; }
-.cdeck small { font-size:7.5px; letter-spacing:.12em; color:var(--label); text-transform:uppercase; white-space:nowrap; }
-.cd-left { grid-area:left; display:flex; flex-direction:column; align-items:center; gap:6px; padding-top:2px; }
-.cd-run { display:flex; flex-direction:column; align-items:center; gap:3px; margin-bottom:6px; }
-.cd-led { width:14px; height:4px; border-radius:1px; background:#3a1310; box-shadow:inset 0 1px 1px rgba(0,0,0,.6); }
-.cd-led.on { background:#ff3b2f; box-shadow:0 0 5px #ff3b2f, 0 0 10px #ff3b2f; }
-.cd-power { all:unset; cursor:pointer; width:46px; height:14px; border-radius:2px; position:relative;
-  background:linear-gradient(180deg, var(--btn1), var(--btn2)); box-shadow:0 2px 0 rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.4); }
-.cd-power.on { transform:translateY(1px); box-shadow:0 1px 0 rgba(0,0,0,.5), inset 0 1px 2px rgba(0,0,0,.3); }
-.cd-left .phones { margin-top:8px; width:24px; height:24px; }
+.cdeck { display:grid; grid-template-columns:64px minmax(250px, 1.4fr) auto minmax(250px, 1.25fr);
+  grid-template-areas:"left well keys right" "spk spk spk spk"; gap:12px 20px; align-items:start; padding:6px 2px 2px; }
+.cdeck small { font-size:8px; letter-spacing:.08em; color:var(--label); text-transform:uppercase; white-space:nowrap; font-weight:600; }
+.cd-led { display:inline-block; width:16px; height:4px; border-radius:1px; background:#173a22; box-shadow:inset 0 1px 1px rgba(0,0,0,.6); }
+.cd-led.on { background:#46ff83; box-shadow:0 0 5px #46ff83, 0 0 10px #46ff83; }
+.cd-led.red { background:#3d1512; } .cd-led.red.on { background:#ff4a3a; box-shadow:0 0 5px #ff4a3a, 0 0 10px #ff4a3a; }
+.cd-led.green.on { background:#7dff4a; box-shadow:0 0 5px #7dff4a, 0 0 10px #7dff4a; }
+
+.cd-left { grid-area:left; display:flex; flex-direction:column; align-items:center; gap:5px; padding-top:10px; }
+.cd-left .gap { margin-top:14px; }
+.cd-power { all:unset; cursor:pointer; width:52px; height:15px; border-radius:2px;
+  background:linear-gradient(180deg, #ecebe6, #b9b7ae); box-shadow:inset 0 0 0 2px rgba(120,110,60,.5), 0 2px 0 rgba(0,0,0,.35); }
+.cd-power.on { transform:translateY(1px); box-shadow:inset 0 0 0 2px rgba(120,110,60,.5), 0 1px 0 rgba(0,0,0,.35); }
+.cd-onoff { display:grid; grid-template-columns:auto auto; gap:1px 8px; font-size:7px; color:var(--label); align-items:center; }
+.cd-onoff i { width:6px; height:4px; background:var(--label); clip-path:polygon(0 100%, 30% 0, 70% 0, 100% 100%); }
+.cd-onoff i.lo { height:2px; }
+.cd-left .phones { width:26px; height:26px; background:radial-gradient(circle, #000 0 32%, #6d6440 36% 46%, #1b1b1b 52% 100%); }
+.cd-badge { margin-top:18px; padding:2px 5px; background:#6fc3e6; color:rgba(255,255,255,.75); font:900 11px/1 "Arial Black", Arial, sans-serif;
+  letter-spacing:.02em; box-shadow:inset 0 0 0 2px #4fa9d0; text-shadow:0 0 1px #3a8fb5; }
 
 .cd-well { grid-area:well; }
-.cd-door { position:relative; padding:20px 14px 10px; border-radius:3px;
-  background:linear-gradient(180deg, var(--knob1), var(--knob2)); box-shadow:inset 0 0 0 1px rgba(0,0,0,.25), 0 1px 2px rgba(0,0,0,.4); }
-.cd-series { position:absolute; top:5px; left:0; right:0; text-align:center; font:italic 700 10px "Georgia", serif; letter-spacing:.04em; color:#2b2f36; }
-.cd-model { display:flex; align-items:baseline; gap:10px; margin-top:8px; font-size:8px; letter-spacing:.14em; color:#2b2f36; }
-.cd-model b { font:italic 800 14px "Georgia", serif; letter-spacing:0; }
-.cassette { position:relative; border-radius:6px; padding:8px 12px 10px; background:linear-gradient(180deg, #4a4d52, #2f3135);
-  box-shadow:inset 0 0 0 2px rgba(0,0,0,.45), inset 0 2px 6px rgba(0,0,0,.5), 0 0 0 4px rgba(20,22,25,.85), 0 0 0 5px rgba(255,255,255,.25); }
-.cassette::before { content:""; position:absolute; inset:-4px; border-radius:8px; pointer-events:none;
-  background:linear-gradient(160deg, rgba(255,255,255,.18), rgba(255,255,255,0) 40%); }
-.cs-label { padding:3px 8px 4px; border-radius:2px; color:#2b3a78; font-family:"Bradley Hand", "Segoe Print", "Comic Sans MS", cursive;
-  background:repeating-linear-gradient(180deg, transparent 0 11px, rgba(120,90,60,.2) 11px 12px), linear-gradient(180deg, #f3ead2, #e3d6b4); }
+.cd-door { border-radius:2px; background:linear-gradient(180deg, #f3f3f1, #cfd0ce);
+  box-shadow:inset 0 0 0 1px rgba(0,0,0,.2), 0 2px 3px rgba(0,0,0,.35); overflow:hidden; }
+.cd-series { padding:5px 0 4px; text-align:center; color:#15171a; font:700 italic 15px/1 "Old English Text MT", "UnifrakturMaguntia", "Georgia", serif;
+  background:linear-gradient(180deg, #fafaf8, #dcdcd9); border-bottom:1px solid rgba(0,0,0,.25); }
+.cd-glass { margin:0 8px; padding:8px 22px; background:linear-gradient(180deg, #8d9194, #6f7477); box-shadow:inset 0 2px 6px rgba(0,0,0,.55); }
+.cassette { position:relative; max-width:520px; margin:0 auto; border-radius:3px; padding:6px 10px 6px;
+  background:linear-gradient(180deg, #141414, #232323 50%, #161616); box-shadow:0 0 0 1px rgba(0,0,0,.7), inset 0 1px 0 rgba(255,255,255,.08); }
+.cassette::after { content:""; position:absolute; inset:0; border-radius:3px; pointer-events:none;
+  background:linear-gradient(165deg, rgba(255,255,255,.14), rgba(255,255,255,0) 35%, rgba(255,255,255,0) 70%, rgba(255,255,255,.06)); }
+.cs-window { position:relative; height:66px; display:flex; justify-content:space-around; align-items:center; }
+.cs-lamp { position:absolute; left:50%; top:4px; bottom:4px; width:44px; margin-left:-22px; border-radius:50%;
+  background:radial-gradient(ellipse at 50% 45%, rgba(255,214,150,.85), rgba(255,170,70,.35) 35%, rgba(255,150,40,0) 70%); filter:blur(1px); }
+.cdeck.off .cs-lamp { opacity:.15; }
+.reel { position:relative; width:62px; height:62px; z-index:1; }
+.reel .pack { position:absolute; left:50%; top:50%; width:var(--pack, 75%); height:var(--pack, 75%); transform:translate(-50%,-50%); border-radius:50%;
+  background:radial-gradient(circle, #2a1d14 0 52%, #3b2a1d 53%, #2c1f15 70%, #20160f); box-shadow:0 0 0 1px rgba(0,0,0,.5); transition:width 1s, height 1s; }
+.reel .hub { position:absolute; inset:17px; border-radius:50%; background:radial-gradient(circle, #1a1a1a 0 34%, #e9e9e6 36% 100%);
+  box-shadow:0 0 0 2px #cfcfcb, 0 0 0 3px rgba(0,0,0,.45); }
+.reel .hub i { position:absolute; left:50%; top:50%; width:3px; height:5px; margin:-2.5px 0 0 -1.5px; background:#e9e9e6; border-radius:1px; }
+.reel .hub i:nth-child(1) { transform:rotate(0deg) translateY(-5px); } .reel .hub i:nth-child(2) { transform:rotate(60deg) translateY(-5px); }
+.reel .hub i:nth-child(3) { transform:rotate(120deg) translateY(-5px); } .reel .hub i:nth-child(4) { transform:rotate(180deg) translateY(-5px); }
+.reel .hub i:nth-child(5) { transform:rotate(240deg) translateY(-5px); } .reel .hub i:nth-child(6) { transform:rotate(300deg) translateY(-5px); }
+.reel.run .hub { animation:vs-reel 1.8s linear infinite; }
+@keyframes vs-reel { to { transform:rotate(360deg); } }
+.cs-label { position:relative; z-index:2; text-align:center; margin-top:-2px; color:#c9b45a; font-family:"Georgia", serif; }
 .cs-label .cs-t1, .cs-label .cs-t2 { white-space:nowrap; overflow:hidden; }
 .cs-label .cs-t1 > span, .cs-label .cs-t2 > span { display:inline-block; }
 .cs-label .scroll > span { padding-left:100%; animation:vs-marquee var(--dur, 12s) linear infinite; }
-.cs-t1 { font-size:13px; line-height:16px; font-weight:700; } .cs-t2 { font-size:10px; line-height:13px; opacity:.85; min-height:13px; }
-.cs-window { position:relative; margin:8px auto 0; width:78%; height:46px; border-radius:23px; display:flex; justify-content:space-between; align-items:center; padding:0 8px;
-  background:rgba(20,16,12,.75); box-shadow:inset 0 1px 4px rgba(0,0,0,.8), 0 1px 0 rgba(255,255,255,.12); }
-.cs-tape { position:absolute; left:30%; right:30%; top:50%; height:12px; margin-top:-6px; background:linear-gradient(180deg, #3b2617, #241509); opacity:.9; }
-.reel { position:relative; width:40px; height:40px; z-index:1; }
-.reel .pack { position:absolute; left:50%; top:50%; width:var(--pack, 75%); height:var(--pack, 75%); transform:translate(-50%,-50%);
-  border-radius:50%; background:radial-gradient(circle, #5a3a22 0 40%, #3a2414 70%, #2a190d); transition:width 1s, height 1s; }
-.reel .hub { position:absolute; inset:11px; border-radius:50%; background:#f1f1ef; box-shadow:0 0 0 2px rgba(0,0,0,.35); }
-.reel .hub i { position:absolute; left:50%; top:50%; width:3px; height:7px; margin:-3.5px 0 0 -1.5px; background:#f1f1ef; border-radius:1px; }
-.reel .hub i:nth-child(1) { transform:rotate(0deg) translateY(-7px); } .reel .hub i:nth-child(2) { transform:rotate(60deg) translateY(-7px); }
-.reel .hub i:nth-child(3) { transform:rotate(120deg) translateY(-7px); } .reel .hub i:nth-child(4) { transform:rotate(180deg) translateY(-7px); }
-.reel .hub i:nth-child(5) { transform:rotate(240deg) translateY(-7px); } .reel .hub i:nth-child(6) { transform:rotate(300deg) translateY(-7px); }
-.reel .hub::after { content:""; position:absolute; inset:5px; border-radius:50%; background:#2a2a2a; }
-.reel.run .hub { animation:vs-reel 1.6s linear infinite; }
-@keyframes vs-reel { to { transform:rotate(360deg); } }
-.cs-side { position:absolute; left:10px; bottom:6px; font:700 11px sans-serif; color:#d8d8d8; }
-.cdeck.off .cassette { filter:brightness(.8); }
+.cs-t1 { font-size:13px; line-height:16px; font-style:italic; font-weight:700; } .cs-t2 { font-size:9px; line-height:12px; letter-spacing:.1em; text-transform:uppercase; min-height:12px; }
+.cd-plate { position:relative; display:flex; align-items:center; gap:12px; padding:10px 14px 12px; margin-top:2px;
+  background:linear-gradient(180deg, #f1f1ef, #d4d5d2); border-top:1px solid rgba(255,255,255,.6); }
+.cd-plate .screw { width:18px; height:18px; border-radius:50%; flex:none;
+  background:radial-gradient(circle at 40% 35%, #fff, #c9c9c6 55%, #8d8d8a); box-shadow:0 1px 2px rgba(0,0,0,.45); }
+.cd-plate .screw:last-child { margin-left:auto; }
+.cd-plate b { font:italic 900 20px/1 "Times New Roman", Georgia, serif; color:#101113; letter-spacing:-.01em; }
+.cd-model { font-size:9px; letter-spacing:.06em; color:#1d1f22; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
 
-.cd-keys { grid-area:keys; display:flex; flex-direction:column; gap:10px; }
-.cd-row { display:flex; gap:8px; align-items:flex-end; }
+.cd-keys { grid-area:keys; display:flex; flex-direction:column; gap:6px; padding-top:4px; }
+.cd-row { display:flex; gap:10px; align-items:flex-end; }
 .cd-k { display:flex; flex-direction:column; align-items:center; gap:3px; }
-.pkey { all:unset; cursor:pointer; width:38px; height:50px; border-radius:2px; display:flex; align-items:flex-start; justify-content:center; padding-top:6px; box-sizing:border-box;
-  color:transparent; font-size:0;
-  background:linear-gradient(180deg, var(--knob1) 0 8px, #1d1e20 8px, #0f1011); box-shadow:0 3px 0 #050506, 0 4px 4px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.6);
-  transition:transform .06s, box-shadow .06s; -webkit-tap-highlight-color:transparent; }
-.pkey:active, .pkey.pressed, .pkey.down { transform:translateY(3px); box-shadow:0 0 0 #050506, 0 1px 2px rgba(0,0,0,.45), inset 0 0 0 1px rgba(0,0,0,.6); }
-.pkey.down { background:linear-gradient(180deg, var(--knob2) 0 8px, #1d1e20 8px, #0f1011); }
+.cd-bracket { height:6px; margin:0 20px -2px; border:1px solid var(--label); border-top:none; opacity:.6; }
+.pkey { all:unset; cursor:pointer; position:relative; width:42px; height:58px; box-sizing:border-box; border-radius:2px;
+  background:linear-gradient(90deg, #d8cd9c, #efe6bf 30%, #efe6bf 70%, #d1c591);
+  box-shadow:inset 0 0 0 1px rgba(110,95,40,.45), 0 1px 0 rgba(255,255,255,.5); -webkit-tap-highlight-color:transparent; }
+.pkey::after { content:""; position:absolute; left:50%; top:20px; bottom:4px; width:12px; margin-left:-6px; background:#1d1a14; border-radius:1px; }
+.pkey .cap { position:absolute; left:3px; right:3px; top:3px; height:20px; z-index:1; border-radius:2px 2px 1px 1px;
+  background:linear-gradient(180deg, #c9c4b6, #a8a295 60%, #8e897d);
+  box-shadow:0 3px 0 #6f6a5f, 0 4px 3px rgba(0,0,0,.35); transition:transform .08s; }
+.pkey:active .cap, .pkey.pressed .cap { transform:translateY(6px); }
+.pkey.down .cap { transform:translateY(30px); box-shadow:0 1px 0 #6f6a5f, 0 2px 2px rgba(0,0,0,.35); }
 .pkey:focus-visible, .flat:focus-visible, .mini:focus-visible { outline:1px solid var(--vfd); outline-offset:2px; }
-.cd-top { align-items:center; }
-.cd-counter { display:flex; flex-direction:column; align-items:center; gap:3px; }
-.cd-counter .counter { padding:3px 5px; }
-.mini { all:unset; cursor:pointer; width:14px; height:14px; border-radius:2px; background:linear-gradient(180deg, #2a2a2c, #0f0f10); box-shadow:0 2px 0 #000; }
+.cd-counter { display:flex; flex-direction:column; align-items:center; gap:4px; }
+.cd-counter .counter { padding:2px; background:#050505; border-radius:1px; gap:1px; }
+.cd-counter .counter b { background:linear-gradient(180deg, #000, #1b1b1b 45%, #2a2a2a 50%, #1b1b1b 55%, #000); color:#f4f4f4; width:14px; height:22px; font-size:14px; }
+.mini { all:unset; cursor:pointer; width:22px; height:18px; border-radius:2px; background:linear-gradient(180deg, #3a3a3c, #121213);
+  box-shadow:0 2px 0 #000, inset 0 1px 0 rgba(255,255,255,.2); }
+.mini.big { width:26px; height:20px; }
 .mini:active { transform:translateY(2px); box-shadow:none; }
 
-.cd-right { grid-area:right; display:flex; flex-direction:column; gap:12px; min-width:0; }
-.cd-meter { display:grid; gap:3px; padding:8px 10px; border-radius:3px; background:linear-gradient(180deg, #1a0d0d, #0d0707);
-  box-shadow:inset 0 2px 5px rgba(0,0,0,.85), 0 1px 0 rgba(255,255,255,.3); }
-.cd-meter .vu b { color:#d38b80; }
-.cd-flat { display:flex; gap:12px; justify-content:space-between; }
-.cd-flat > div { display:flex; flex-direction:column; align-items:center; gap:3px; }
-.flat { all:unset; cursor:pointer; position:relative; width:44px; height:13px; border-radius:2px;
-  background:linear-gradient(180deg, var(--btn1), var(--btn2)); box-shadow:0 2px 0 rgba(0,0,0,.5), inset 0 1px 0 rgba(255,255,255,.4); }
-.flat:active { transform:translateY(2px); box-shadow:0 0 0 rgba(0,0,0,.5); }
-.flat .led { position:absolute; right:4px; top:4px; width:5px; height:5px; }
-.cd-flat small:last-child { color:var(--label-dim); }
-.cd-knobs { display:flex; justify-content:space-around; align-items:flex-end; gap:8px; }
-.cd-knobs .rsel { zoom:.8; } .cd-knobs .knob-col { zoom:.78; }
+.cd-right { grid-area:right; display:flex; flex-direction:column; gap:14px; min-width:0; }
+.cd-top { display:flex; gap:14px; align-items:flex-start; }
+.cd-memory { display:flex; flex-direction:column; align-items:center; gap:4px; }
+.cd-meter { flex:1; min-width:0; display:grid; gap:6px; padding:14px 14px; border-radius:2px;
+  background:linear-gradient(180deg, #120b07, #050302); box-shadow:inset 0 0 0 3px #2b2b2b, inset 0 3px 8px rgba(0,0,0,.9), 0 1px 0 rgba(255,255,255,.4); }
+.cd-ch { display:flex; align-items:center; gap:8px; }
+.cd-tag { flex:none; font-size:8px; letter-spacing:.06em; color:#f4efe4; border:1px solid #f4efe4; padding:0 3px; line-height:11px; }
+.cd-bar { flex:1; display:flex; gap:2px; align-items:stretch; height:11px; }
+.cdeck .cd-bar i, .cdeck .cd-bar i:nth-child(n) { background:#3a1f0c; border-radius:0; box-shadow:none; }
+.cd-bar i.t { width:3px; } .cd-bar i.w { flex:1; margin-left:1px; }
+.cdeck .cd-bar i.on { background:#ffb347; box-shadow:0 0 4px #ff9a2e; }
+.cd-scale { display:flex; justify-content:space-between; padding-left:46px; font:700 9px/1 "Helvetica Neue", Arial, sans-serif; color:#ffb347; text-shadow:0 0 4px rgba(255,150,40,.6); }
+.cd-bottom { display:flex; gap:16px; align-items:flex-end; justify-content:space-between; flex-wrap:wrap; }
+.cd-flat { display:flex; gap:8px; }
+@container (min-width: 821px) { .cd-flat small:not(.sub) { font-size:7px; } .flat { width:46px; } .cd-knobs .rsel { zoom:.72; } .cd-knobs .knob-col { zoom:.7; } }
+.cd-flat > div { display:flex; flex-direction:column; align-items:center; gap:4px; }
+.cd-flat small { text-align:center; } .cd-flat small.sub { font-size:7px; color:var(--label-dim); }
+.flat { all:unset; cursor:pointer; width:52px; height:15px; border-radius:2px;
+  background:linear-gradient(180deg, #ece3bd, #c9bd8e); box-shadow:inset 0 0 0 2px rgba(110,95,40,.45), 0 2px 0 rgba(0,0,0,.35); }
+.flat:active { transform:translateY(1px); box-shadow:inset 0 0 0 2px rgba(110,95,40,.45); }
+.cd-knobs { display:flex; align-items:flex-end; gap:6px; }
+.cd-knobs .rsel { zoom:.85; } .cd-knobs .knob-col { zoom:.85; }
 .cd-knobs .knob-minmax { display:none; }
+.cd-mic { display:flex; flex-direction:column; align-items:center; gap:6px; }
+.cd-mic .phones { width:24px; height:24px; background:radial-gradient(circle, #000 0 32%, #6d6440 36% 46%, #1b1b1b 52% 100%); }
 .cd-speakers { grid-area:spk; }
 .cd-speakers .spk-group { border-top:1px solid color-mix(in srgb, var(--label) 14%, transparent); padding-top:8px; }
 
 @container (max-width: 820px) {
   .cdeck { grid-template-columns:auto 1fr; grid-template-areas:"left well" "keys right" "spk spk"; }
+  .cd-mic { display:none; }
 }
-@container (max-width: 520px) {
-  .cdeck { grid-template-columns:1fr; grid-template-areas:"well" "keys" "right" "left" "spk"; justify-items:stretch; }
+@container (max-width: 560px) {
+  .cdeck { grid-template-columns:1fr; grid-template-areas:"well" "keys" "right" "left" "spk"; }
   .cd-keys { align-items:center; }
-  .cd-left { flex-direction:row; justify-content:center; gap:10px; }
-  .cd-left .cd-run { margin:0; } .cd-left .phones { margin:0; }
+  .cd-top { flex-direction:column-reverse; align-items:stretch; }
+  .cd-memory { flex-direction:row; justify-content:center; }
+  .cd-memory .cd-onoff { display:none; }
+  .cd-bottom { justify-content:center; }
+  .cd-left { flex-direction:row; flex-wrap:wrap; justify-content:center; gap:8px; padding-top:0; }
+  .cd-left .gap { margin-top:0; } .cd-badge { margin-top:0; }
+  .cd-scale span:nth-child(even) { visibility:hidden; }
+  .cd-glass { padding:8px 10px; } .reel { width:54px; height:54px; } .reel .hub { inset:15px; }
 }
-.compact .cs-window { height:38px; } .compact .reel { width:32px; height:32px; } .compact .reel .hub { inset:9px; }
-.compact .pkey { width:32px; height:40px; }
+.compact .cs-window { height:50px; } .compact .reel { width:46px; height:46px; } .compact .reel .hub { inset:13px; }
+.compact .pkey { width:34px; height:46px; } .compact .pkey.down .cap { transform:translateY(22px); }
 
 .micro .cdeck { grid-template-columns:1fr; grid-template-areas:"well"; padding:0; }
 .micro .cdeck > :not(.cd-well) { display:none; }
-.micro .cd-door { padding:16px 10px 8px; } .micro .cd-model { display:none; }
-.cassette { max-width:520px; margin:0 auto; }
+.micro .cd-plate { display:none; }
 
 /* --- memory scan browser popup ----------------------------------- */
 .browser { position:absolute; inset:0; z-index:5; display:flex; flex-direction:column; gap:10px; padding:14px 16px 12px;
@@ -842,57 +878,74 @@ function kmBetween(lat1, lon1, lat2, lon2) {
   return 12742 * Math.asin(Math.sqrt(a));
 }
 
-/* Cassette deck design: one tape deck – cassette window with turning reels, piano keys, counter, level meter. */
+/* Cassette deck design, modelled on an early-80s silver front-loading deck. */
 const REEL = `<div class="reel"><div class="pack"></div><div class="hub"><i></i><i></i><i></i><i></i><i></i><i></i></div></div>`;
-const CASSETTE_DECK = (vu) => `
+const CD_THIN = 20, CD_WIDE = 10; // level meter: thin ticks up to 0 dB, wide blocks above
+const cdBar = () => `<div class="vu-bar cd-bar">${Array.from({ length: CD_THIN + CD_WIDE }, (_, i) => `<i class="${i < CD_THIN ? "t" : "w"}"></i>`).join("")}</div>`;
+const cdKey = (label, act, key, title) =>
+  `<div class="cd-k"><small>${label}</small><button class="pkey" data-act="${act}"${key ? ` data-key="${key}"` : ""} title="${title}"><span class="cap"></span></button></div>`;
+const CASSETTE_DECK = () => `
           <div class="cdeck">
             <div class="cd-left">
-              <div class="cd-run"><span class="cd-led" data-el="taperun"></span><small>TAPE RUN</small></div>
-              <button class="cd-power" data-act="power" title="Power / standby"><span></span></button>
-              <small>POWER</small>
-              <div class="phones"></div><small>PHONES</small>
+              <small>TAPE RUN</small><span class="cd-led" data-el="taperun"></span>
+              <small class="gap">POWER</small>
+              <button class="cd-power" data-act="power" title="Power / standby"></button>
+              <div class="cd-onoff"><span>OFF</span><i></i><span>ON</span><i class="lo"></i></div>
+              <small class="gap">PHONES</small><div class="phones"></div>
+              <div class="cd-badge">METAL</div>
             </div>
             <div class="cd-well">
               <div class="cd-door">
                 <div class="cd-series"></div>
-                <div class="cassette">
-                  <div class="cs-label">
-                    <div class="cs-t1" data-el="tape1"><span></span></div>
-                    <div class="cs-t2" data-el="tape2"><span></span></div>
+                <div class="cd-glass">
+                  <div class="cassette">
+                    <div class="cs-window">${REEL}<div class="cs-lamp"></div>${REEL}</div>
+                    <div class="cs-label">
+                      <div class="cs-t1" data-el="tape1"><span></span></div>
+                      <div class="cs-t2" data-el="tape2"><span></span></div>
+                    </div>
                   </div>
-                  <div class="cs-window">${REEL}<div class="cs-tape"></div>${REEL}</div>
-                  <div class="cs-side">A</div>
                 </div>
-                <div class="cd-model"><b class="cd-brand"></b><span>STEREO CASSETTE DECK</span><span class="cd-mno"></span></div>
+                <div class="cd-plate"><span class="screw"></span><b class="cd-brand"></b><span class="cd-model">STEREO CASSETTE DECK <span class="cd-mno"></span></span><span class="screw"></span></div>
               </div>
             </div>
             <div class="cd-keys">
-              <div class="cd-row cd-top">
-                <div class="cd-k"><small>EJECT</small><button class="pkey" data-act="browse" title="Eject – choose a playlist or station">⏏</button></div>
+              <div class="cd-row">
+                ${cdKey("EJECT", "browse", "", "Eject – choose a playlist or station")}
                 <div class="cd-counter"><small>COUNTER</small><div class="counter"><b>0</b><b>0</b><b>0</b></div></div>
                 <div class="cd-k"><small>RESET</small><button class="mini" data-act="counter-reset" title="Reset counter"></button></div>
               </div>
               <div class="cd-row">
-                <div class="cd-k"><small>● REC</small><button class="pkey rec" data-act="rec" title="Record">●</button></div>
-                <div class="cd-k"><small>► PLAY</small><button class="pkey" data-act="play" data-key="play" title="Play">►</button></div>
-                <div class="cd-k"><small>❚❚ PAUSE</small><button class="pkey" data-act="pause" data-key="pause" title="Pause">❚❚</button></div>
+                ${cdKey("● REC", "rec", "", "Record")}
+                ${cdKey("► PLAY", "play", "play", "Play")}
+                ${cdKey("❚❚ PAUSE", "pause", "pause", "Pause")}
               </div>
+              <div class="cd-bracket"></div>
               <div class="cd-row">
-                <div class="cd-k"><small>◄◄ REW</small><button class="pkey" data-act="prev" title="Rewind / previous">◄◄</button></div>
-                <div class="cd-k"><small>■ STOP</small><button class="pkey" data-act="stop" title="Stop">■</button></div>
-                <div class="cd-k"><small>►► F.F</small><button class="pkey" data-act="next" title="Fast forward / next">►►</button></div>
+                ${cdKey("◄◄ REW", "prev", "", "Rewind / previous")}
+                ${cdKey("■ STOP", "stop", "stop", "Stop")}
+                ${cdKey("►► F.F", "next", "", "Fast forward / next")}
               </div>
             </div>
             <div class="cd-right">
-              <div class="cd-meter">
-                ${vu}
+              <div class="cd-top">
+                <div class="cd-memory"><small>MEMORY</small><button class="mini big" data-act="browse" title="Memory – playlists, sources and stations"></button>
+                  <div class="cd-onoff"><span>OFF</span><i></i><span>ON</span><i class="lo"></i></div><small>REC</small><span class="cd-led red" data-el="recled"></span></div>
+                <div class="cd-meter">
+                  <div class="cd-ch"><span class="cd-tag">LEFT</span>${cdBar()}</div>
+                  <div class="cd-scale">${["-20", "15", "10", "7", "5", "3", "2", "1", "0", "1", "2", "3", "5", "8+"].map((n) => `<span>${n}</span>`).join("")}</div>
+                  <div class="cd-ch"><span class="cd-tag">RIGHT</span>${cdBar()}</div>
+                </div>
               </div>
-              <div class="cd-flat">
-                <div><small>DOLBY NR</small><button class="flat" data-act="shuffle"><span class="led" data-cd="shuffle"></span></button><small>RANDOM</small></div>
-                <div><small>REC MUTE</small><button class="flat" data-act="mute"><span class="led" data-cd="mute"></span></button><small>MUTING</small></div>
-                <div><small>MEMORY</small><button class="flat" data-act="browse"><span class="led" style="visibility:hidden"></span></button><small>PLAYLISTS</small></div>
+              <div class="cd-bottom">
+                <div class="cd-flat">
+                  <div><span class="cd-led green" data-cd="shuffle"></span><small>DOLBY NR</small><button class="flat" data-act="shuffle" title="Random"></button><small class="sub">RANDOM</small></div>
+                  <div><span class="cd-led red" data-cd="mute"></span><small>REC MUTE</small><button class="flat" data-act="mute" title="Muting"></button><small class="sub">MUTING</small></div>
+                  <div><span class="cd-led" style="visibility:hidden"></span><small>INPUT SELECTOR</small><button class="flat" data-act="input-next" title="Next input"></button><small class="sub" data-el="cd-input">INPUT</small></div>
+                </div>
+                <div class="cd-knobs"><div data-slot="input"></div><div data-slot="volume"></div></div>
+                <div class="cd-mic"><div class="phones"></div><small>MIC</small><div class="phones"></div></div>
               </div>
-              <div class="cd-knobs"><div data-slot="input"></div><div data-slot="volume"></div></div>
             </div>
             <div class="cd-speakers" data-slot="speakers"></div>
           </div>`;
@@ -1520,10 +1573,7 @@ class VintageStereoCard extends HTMLElement {
       <style>${STYLE}</style>
       <ha-card>
         <div class="unit theme-${["technics", "onkyo", "silver", "champagne"].includes(c.theme) ? c.theme : "technics"}${compact ? " compact" : ""}${c.layout === "micro" ? " micro" : ""}${analog ? " analog-style" : ""}${cass ? " cassette-style" : ""}">
-          ${cass ? CASSETTE_DECK(`
-                <div class="vu"><b>L</b><div class="vu-bar">${Array.from({ length: VU_SEGS }, () => "<i></i>").join("")}</div></div>
-                <div class="vu"><b>R</b><div class="vu-bar">${Array.from({ length: VU_SEGS }, () => "<i></i>").join("")}</div></div>
-                <div class="vu-scale"><span>-20</span><span>-10</span><span>-5</span><span>0</span><span>+3</span></div>`) : ""}
+          ${cass ? CASSETTE_DECK() : ""}
           <div class="head">
             <div class="brand"></div>
             <div class="model"><span>Quartz Synthesizer Stereo Receiver</span><b></b></div>
@@ -1692,10 +1742,10 @@ class VintageStereoCard extends HTMLElement {
       const deck = $(".cdeck");
       deck.querySelector('[data-slot="input"]').appendChild($('[data-el="in-sel"]'));
       const vol = $(".knob-col");
-      vol.querySelector(".knob-label").textContent = "OUTPUT LEVEL";
+      vol.querySelector(".knob-label").textContent = "LEVEL";
       deck.querySelector('[data-slot="volume"]').appendChild(vol);
       deck.querySelector('[data-slot="speakers"]').appendChild($('[data-el="spk-group"]'));
-      deck.querySelector(".cd-series").textContent = c.brand || "Vintage";
+      deck.querySelector(".cd-series").textContent = c.series || "Vintage series";
       deck.querySelector(".cd-brand").textContent = c.brand || "Vintage";
       deck.querySelector(".cd-mno").textContent = c.model || "VS-880";
       this._el.cdeck = deck;
@@ -1704,6 +1754,7 @@ class VintageStereoCard extends HTMLElement {
       this._el.tape1 = deck.querySelector('[data-el="tape1"]');
       this._el.tape2 = deck.querySelector('[data-el="tape2"]');
       this._el.counter = [...deck.querySelectorAll(".counter b")];
+      this._el.cdInput = deck.querySelector('[data-el="cd-input"]');
       this._el.vu = [...deck.querySelectorAll(".vu-bar")].map((b) => [...b.children]);
     }
     this._inSel = new RotarySelector($('[data-el="in-sel"]'), c.input_title || "Input", (i) => {
@@ -1972,7 +2023,7 @@ class VintageStereoCard extends HTMLElement {
     const inputs = [];
     if (valid.includes("streamer")) inputs.push({ id: "streamer", label: this._deviceLabel() });
     if (valid.includes("sonos")) inputs.push({ id: "sonos", label: c.sonos_label || "Sonos" });
-    if (valid.includes("radio")) inputs.push({ id: "radio", label: c.tuner_label || "Tuner" });
+    if (valid.includes("radio")) inputs.push({ id: "radio", label: c.tuner_label || (c.style === "cassette" ? "Radio" : "Tuner") });
     this._inSel.setOptions(inputs);
     this._inSel.setValue(inputs.findIndex((o) => o.id === this._mode), false);
     const labels = c.speaker_labels || {};
@@ -2138,8 +2189,10 @@ class VintageStereoCard extends HTMLElement {
     el.counter.forEach((d, k) => { if (d.textContent !== digits[k]) d.textContent = digits[k]; });
     const sh = el.cdeck.querySelector('[data-cd="shuffle"]');
     sh.classList.toggle("on", !!a.shuffle && !radio && !off);
-    sh.closest("div").style.visibility = radio ? "hidden" : "";
+    sh.parentElement.style.opacity = radio ? ".35" : "";
     el.cdeck.querySelector('[data-cd="mute"]').classList.toggle("on", !!a.is_volume_muted && !off);
+    const curIn = this._inSel?.options.find((o) => o.id === this._mode);
+    if (el.cdInput && curIn) el.cdInput.textContent = curIn.label.toUpperCase();
   }
 
   /* ---------------- spectrum analyser (decorative) ---------------- */
@@ -2177,7 +2230,7 @@ class VintageStereoCard extends HTMLElement {
           const target = Math.min(1, mono * 1.3 * (1 + this._vuBal[ch]));
           const cur = this._vuLvl[ch];
           this._vuLvl[ch] = target > cur ? cur + (target - cur) * 0.6 : cur * 0.88;  // fast attack, slow release
-          const n = Math.round(this._vuLvl[ch] * VU_SEGS);
+          const n = Math.round(this._vuLvl[ch] * this._el.vu[ch].length);
           this._el.vu[ch].forEach((seg, k) => seg.classList.toggle("on", k < n));
         }
       }
@@ -3105,6 +3158,11 @@ class VintageStereoCard extends HTMLElement {
       }
       case "browse": this._openBrowser(); break;
       case "rec": this._flashMsg("REC", "RECORD INHIBITED", 1200); break;
+      case "input-next": {
+        const opts = this._inSel.options;
+        if (opts.length > 1) this._setMode(opts[(opts.findIndex((o) => o.id === this._mode) + 1) % opts.length].id);
+        break;
+      }
       case "counter-reset": {
         const a2 = this._stateObj()?.attributes || {};
         let secs = Number(a2.media_position) || 0;
