@@ -171,11 +171,11 @@ ha-card { display:block; contain:inline-size; min-width:0;
 
 /* --- knob row ----------------------------------------------------- */
 /* INPUT and VOLUME side by side (narrow: first row; wide: at the right like an amplifier) */
-.knobrow { display:flex; width:100%; flex-wrap:wrap; align-items:flex-end; justify-content:space-around; gap:6px 10px; }
+.knobrow { display:grid; width:100%; grid-template-columns:1fr 1fr; justify-items:center; align-items:end; gap:10px 6px; }
 .knobrow [data-el="in-sel"] { order:1; } .knobrow .knob-col { order:2; }
 .knobrow [data-el="spk-sel"] { order:3; } .knobrow [data-el="fn-sel"] { order:4; }
 @container (min-width: 700px) {
-  .knobrow { justify-content:space-between; }
+  .knobrow { display:flex; flex-wrap:nowrap; justify-content:space-between; }
   .knobrow [data-el="spk-sel"] { order:1; } .knobrow [data-el="fn-sel"] { order:2; }
   .knobrow [data-el="in-sel"] { order:3; } .knobrow .knob-col { order:4; }
 }
@@ -2292,6 +2292,12 @@ class VintageStereoCard extends HTMLElement {
       });
     }
     const spot = this._spotifyEntity();
+    // Music Assistant: its player for this speaker browses the whole library (incl. Spotify playlists).
+    const ma = this._mode !== "radio" ? this._maEntity(this._activeEntityId()) : null;
+    if (ma) {
+      menus.push({ title: "Playlists", expand: true, load: () => this._maPlaylists(ma) });
+      menus.push({ title: "Music library", expand: true, load: () => this._browseLevel(null, ma) });
+    }
     const spotOk = this._spotifyBrowseOk() !== false;
     if (spot && spotOk && spot !== this._activeEntityId() && this._mode !== "radio" && this._mode !== "spotify") {
       menus.push({ title: "Spotify", expand: true, load: () => this._browseLevel(null, spot, true) });
@@ -2339,13 +2345,43 @@ class VintageStereoCard extends HTMLElement {
         const spotifyHere = this._mode === "spotify" && this._isSpotifyEntity(entityId) && (this._splitSpotify() || this._config.spotify_speaker);
         if (viaSpotify || spotifyHere) { this._spotifyPlay(ch); return; }
         const go = () => {
-          this._call("play_media", { media_content_id: ch.media_content_id, media_content_type: ch.media_content_type });
+          this._call("play_media", { media_content_id: ch.media_content_id, media_content_type: ch.media_content_type }, entityId);
           this._flashMsg(ch.title || "", "LOADING...", 1600);
         };
-        if (this._needsSpeaker()) this._withSpeaker(go);
+        if (entityId === this._activeEntityId() && this._needsSpeaker()) this._withSpeaker(go);
         else go();
       },
     }));
+  }
+
+  /* ---------------- Music Assistant ---------------- */
+
+  /**
+   * The Music Assistant player for a speaker: `ma_entity` (streamer) / `ma_entities` map, else the
+   * music_assistant media_player with the same name, else the only Music Assistant player.
+   */
+  _maEntity(target) {
+    const c = this._config;
+    if (c.music_assistant === false || !this._hass || !target) return null;
+    if (c.ma_entities && c.ma_entities[target]) return c.ma_entities[target];
+    if (c.ma_entity && target === c.entity) return c.ma_entity;
+    if (this._platform(target) === "music_assistant") return target;
+    const mas = this._mediaPlayers().filter((id) => this._platform(id) === "music_assistant" && this._hass.states[id]?.state !== "unavailable");
+    if (!mas.length) return null;
+    const norm = (x) => String(x || "").toLowerCase().replace(/[^a-z0-9åäö]/g, "");
+    const name = norm(this._hass.states[target]?.attributes?.friendly_name);
+    const devId = this._hass.entities?.[target]?.device_id;
+    return mas.find((id) => devId && this._hass.entities?.[id]?.device_id === devId)
+      || mas.find((id) => norm(this._hass.states[id]?.attributes?.friendly_name) === name)
+      || mas.find((id) => { const n = norm(this._hass.states[id]?.attributes?.friendly_name); return n && name && (n.includes(name) || name.includes(n)); })
+      || (mas.length === 1 ? mas[0] : null);
+  }
+
+  /** Open Music Assistant's "Playlists" folder directly (falls back to its library root). */
+  async _maPlaylists(ma) {
+    const root = await this._browseLevel(null, ma);
+    const pl = root.find((it) => /playlist/i.test(it.title) && it.expand);
+    return pl ? pl.load() : root;
   }
 
   /** Hide things a stereo can't play: images, cameras, video, TTS, uploads. */

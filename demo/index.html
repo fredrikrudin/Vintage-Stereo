@@ -45,6 +45,7 @@ const states = {
     group_members: ["media_player.wiim"] } },
   "media_player.arylic": { state: "idle", attributes: { friendly_name: "Arylic Kök", volume_level: 0.3, is_volume_muted: false,
     source: "Wifi", source_list: ["Wifi", "Line In", "Bluetooth"], supported_features: F, group_members: ["media_player.arylic"] } },
+  "media_player.vardagsrum_ma": { state: "idle", attributes: { friendly_name: "Vardagsrum", supported_features: F, volume_level: 0.42 } },
   "media_player.spotify": { state: "idle", attributes: { friendly_name: "Spotify", supported_features: 2048,
     source_list: ["Vardagsrum", "Arylic Kök"] } },
   "media_player.sonos_vardagsrum": { state: "paused", attributes: { friendly_name: "Sonos Vardagsrum", media_title: "Sweet Dreams", media_artist: "Eurythmics",
@@ -83,10 +84,20 @@ let hass = {
   entities: {
     "media_player.wiim": { platform: "linkplay" }, "media_player.arylic": { platform: "linkplay" },
     "media_player.spotify": { platform: "spotify" },
+    "media_player.vardagsrum_ma": { platform: "music_assistant" },
     "media_player.sonos_vardagsrum": { platform: "sonos" }, "media_player.sonos_kok": { platform: "sonos" }, "media_player.sonos_sovrum": { platform: "sonos" },
   },
   callWS(msg) {
     console.log("callWS", msg);
+    if (msg.entity_id === "media_player.vardagsrum_ma") {
+      // Music Assistant: library root, then playlists
+      const root = ["Artists", "Albums", "Tracks", "Playlists", "Radio"].map((t) =>
+        ({ title: t, media_content_id: "library://" + t.toLowerCase(), media_content_type: t.toLowerCase(), can_expand: true, can_play: false }));
+      const kids = !msg.media_content_id ? root
+        : msg.media_content_id === "library://playlists" ? library.playlists.map((p) => ({ ...p, media_content_id: "spotify--x://playlist/" + p.title }))
+        : msg.media_content_id === "library://radio" ? library.radio : [];
+      return new Promise((res) => setTimeout(() => res({ title: "Music Assistant", children: kids }), 300));
+    }
     return new Promise((res) => setTimeout(() => res({ title: "Library", children: library[msg.media_content_id || ""] || [] }), 350));
   },
   callService(domain, svc, data) {
@@ -123,6 +134,10 @@ let hass = {
       case "turn_on": setState(id, { state: "idle" }); break;
       case "turn_off": setState(id, { state: "off" }); break;
       case "play_media":
+        if (id === "media_player.vardagsrum_ma") {
+          setState("media_player.wiim", { state: "playing" }, { ...tracks[(ti = (ti + 1) % tracks.length)], media_position: 0, media_position_updated_at: now(), source: "Network", media_playlist: data.media_content_id });
+          break;
+        }
         if (String(data.media_content_id).startsWith("http")) setTimeout(() => setState(id, { state: "playing" }, { media_content_id: data.media_content_id, media_title: "", media_artist: "" }), 600);
         else setState(id, { state: "playing" }, { ...tracks[(ti = (ti + 1) % tracks.length)], media_position: 0, media_position_updated_at: now(), media_playlist: data.media_content_id });
         break;

@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+- **Playlists via Music Assistant.** The card finds the Music Assistant player for the streamer or Sonos room (same device or same name) and adds **Playlists** and **Music library** to ☰ PLAYLISTS. Items are played through Music Assistant on that speaker. Options: `ma_entity`, `ma_entities`, `music_assistant: false`.
+- **Fix: knobs out of line on narrow cards.** The knob row is now a two-column grid, with INPUT and VOLUME on the first row and SOURCE and FUNCTION on the second, centred under each other.
+- Items browsed on another player (for example Music Assistant) are played on that player.
+
 ## v2.0.1 – 2026-12-03
 - **Fix: analog VU meters were uneven between L and R.** L followed the bass bands and R the treble bands of the simulated spectrum. Both channels now follow the same programme level, with a small, slowly wandering stereo difference, fast attack and slow release.
 

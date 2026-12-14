@@ -81,6 +81,7 @@ Both designs have rotary knobs, SPEAKERS buttons that can group speakers, casset
 - **☰ PLAYLISTS – Input source / Playlists.** A VFD-style list with a large TUNING knob for:
   - your presets,
   - the streamer's input sources,
+  - **Playlists and the music library from Music Assistant** (incl. Spotify playlists), if Music Assistant is installed,
   - Spotify playlists (if the Spotify integration works; they are played on the streamer via Spotify Connect),
   - the player's library (DLNA, Radio Browser …),
   - every Sveriges Radio channel.
@@ -153,6 +154,7 @@ presets:                                   # extra radio stations, after the loc
 | `spotify_presets` | – | Spotify URIs shown as presets on the STREAMER input, played via Spotify Connect. |
 | `sonos_presets` | Sonos favorites | Preset buttons in Sonos mode: a favorite name, or `name` + `media_content_id`. |
 | `sonos_max_favorites` | `8` | The number of favorites shown as buttons (max 10). |
+| `music_assistant` / `ma_entity` / `ma_entities` | auto | [Music Assistant](https://music-assistant.io): the card finds the Music Assistant player for the streamer or Sonos room (same device or same name) and adds **Playlists** and **Music library** to ☰ PLAYLISTS, played through Music Assistant. Set `ma_entity` (for the streamer) or `ma_entities: {speaker_entity: ma_entity}` if the names differ, and `music_assistant: false` to turn it off. |
 | `spotify_entity` | auto | The Spotify integration's player. Adds **Spotify** to ☰ PLAYLISTS. |
 | `spotify_browse` | `auto` | `auto` hides Spotify playlists while the Spotify integration can't browse your library (checked every 15 minutes). `on` always shows them, `off` never does. |
 | `spotcast` / `spotcast_entity` | auto | Uses [Spotcast](https://github.com/fondberg/spotcast), if installed, to start Spotify playlists when the Spotify integration can't see the speaker. |
@@ -167,6 +169,19 @@ presets:                                   # extra radio stations, after the loc
 - PLAY from stop starts the last preset, or opens ☰ PLAYLISTS if there is nothing to resume.
 - Speakers on different platforms (for example Sonos and WiiM) can't be grouped. For the tuner, tapping such a speaker moves the radio to it instead.
 - Sveriges Radio streams follow [SR's official list](https://om.sverigesradio.se/lankar-till-ljudstrommar-for-alla-kanaler). P4 stations are picked by distance to each station's home town.
+
+## Playlists with Music Assistant (recommended)
+Home Assistant's Spotify integration often can't browse playlists after Spotify's API changes. [Music Assistant](https://music-assistant.io) can, and it plays on WiiM/LinkPlay, Sonos, Cast and more.
+
+1. Install Music Assistant and add your Spotify account and your players in it.
+2. The card finds the Music Assistant player that matches your streamer or Sonos room (same device or same name).
+3. Open ☰ PLAYLISTS → **Playlists**, turn the TUNING knob and press ENTER.
+
+If the names differ, set the player yourself:
+
+```yaml
+ma_entity: media_player.vardagsrum_music_assistant
+```
 
 ## Upgrading from 1.x
 - The **SPOTIFY input is gone**. Spotify playing on your streamer shows up on the STREAMER input (SOURCE knob → Spotify), and Spotify playlists are under ☰ PLAYLISTS → Spotify.
