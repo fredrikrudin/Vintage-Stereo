@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+- **Cassette deck cleaned up:**
+  - Fixed margins on phones: the meter and the door no longer stick out on the right, and long titles and model texts are shortened instead of widening the card.
+  - The piano keys are in two rows (EJECT · PLAY · PAUSE / REW · STOP · F.F). REC is removed.
+  - COUNTER, RESET and MEMORY are removed. EJECT still opens the playlists.
+  - The keys, power, flat buttons and SPEAKERS buttons have polished metal caps.
+  - Tighter spacing, and one label per button (RANDOM, MUTING, input name). RANDOM is hidden entirely when it isn't available.
+
 ## v2.2.1 – 2026-12-14
 - **Cassette deck redesigned** after an early-80s silver front-loading deck:
   - a door with a series name (`series`), a grey tinted window, a dark cassette with white hubs and a warm lamp, and a plate with screws,

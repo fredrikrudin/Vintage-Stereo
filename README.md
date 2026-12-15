@@ -45,14 +45,13 @@ Modelled on an early-80s silver front-loading deck. The deck's parts do this:
 | On the deck | Does |
 |---|---|
 | Cassette window | The cassette's reels turn while playing, and the tape moves from the left to the right reel during the track. The title and artist are printed on the cassette, and a warm lamp lights the window. |
-| EJECT · MEMORY | Open ☰ Playlists (change tape: playlists, sources and stations). |
-| ● REC · ► PLAY · ❚❚ PAUSE / ◄◄ REW · ■ STOP · ►► F.F | Piano keys in cream slots. PLAY and PAUSE stay down. On the radio input, REW and F.F step between stations. |
-| COUNTER · RESET | Elapsed seconds, which RESET sets to 000. |
+| EJECT | Opens ☰ Playlists (change tape: playlists, sources and stations). |
+| EJECT · ► PLAY · ❚❚ PAUSE / ◄◄ REW · ■ STOP · ►► F.F | Piano keys with polished metal caps, in two rows. PLAY and PAUSE stay down. On the radio input, REW and F.F step between stations. |
 | LEFT / RIGHT meter | An orange fluorescent level meter (simulated). |
-| DOLBY NR · REC MUTE · INPUT SELECTOR | Random, muting, and the next input. |
+| RANDOM · MUTING · INPUT | Polished metal buttons. INPUT switches to the next input. RANDOM is hidden when the player can't shuffle. |
 | TAPE knob (INPUT) | Streamer, Sonos or Radio. |
 | LEVEL | Volume. |
-| TAPE RUN · POWER · PHONES · MIC | The run lamp, power, and decorative jacks. |
+| TAPE RUN · POWER · PHONES | The run lamp, power, and a decorative jack. |
 
 The text on the door is set with `series` (default `Vintage series`), `brand` and `model`.
 
