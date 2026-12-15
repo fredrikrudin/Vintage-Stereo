@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## v2.2.2 – 2026-12-15
 - **Cassette deck cleaned up:**
   - Fixed margins on phones: the meter and the door no longer stick out on the right, and long titles and model texts are shortened instead of widening the card.
   - The piano keys are in two rows (EJECT · PLAY · PAUSE / REW · STOP · F.F). REC is removed.
